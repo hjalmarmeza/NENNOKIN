@@ -32,7 +32,7 @@ async function checkAlarmsInBackground() {
   }
 }
 
-// Notificaciones push
+// Notificaciones push reales (iOS 16.4+ y navegadores modernos)
 self.addEventListener('push', event => {
   console.log('Push recibido:', event);
 
@@ -40,71 +40,54 @@ self.addEventListener('push', event => {
   try {
     data = event.data ? event.data.json() : {};
   } catch (e) {
-    console.log('Error parsing push data:', e);
+    data = { body: event.data ? event.data.text() : 'Hora de medicación' };
   }
 
   const options = {
-    body: data.body || 'Hora de medicación',
+    body: data.body || 'Es hora de tu medicación',
     icon: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png',
     badge: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png',
-    vibrate: [200, 100, 200, 100, 200],
-    tag: 'mediclock-alarm',
+    vibrate: [250, 120, 250, 120, 400],
+    tag: 'mediclock-alarm-' + (data.time || 'now'),
     requireInteraction: true,
     renotify: true,
     silent: false,
-    data: data,
-    actions: [
-      { action: 'take', title: '✓ Tomado', icon: '/icon-take.png' },
-      { action: 'close', title: 'Cerrar', icon: '/icon-close.png' }
-    ]
+    data: {
+      time: data.time || '',
+      meds: data.meds || []
+    }
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'MediClock Neo', options)
+    self.registration.showNotification(data.title || '💊 MediClock', options)
   );
 });
 
-// Manejo de clics en notificaciones
+// Al tocar la notificación en pantalla bloqueada, abre MediClock mostrando la foto y sonando
 self.addEventListener('notificationclick', event => {
-  console.log('Notificación clickeada:', event.notification.tag);
   event.notification.close();
+  const payload = event.notification.data || {};
+  const alarmParam = encodeURIComponent(JSON.stringify({
+    time: payload.time || '',
+    meds: payload.meds || []
+  }));
+  const targetUrl = './index.html?alarm=' + alarmParam;
 
-  const action = event.action;
-
-  if (action === 'take') {
-    // Enviar mensaje a la app para registrar la toma
-    event.waitUntil(
-      clients.matchAll({ type: 'window', includeUncontrolled: true })
-        .then(clientList => {
-          if (clientList.length > 0) {
-            const client = clientList[0];
-            client.postMessage({
-              type: 'TAKE_MEDICATION',
-              data: event.notification.data
-            });
-            return client.focus();
-          }
-          return clients.openWindow('/');
-        })
-    );
-  } else {
-    // Abrir la app
-    event.waitUntil(
-      clients.matchAll({ type: 'window', includeUncontrolled: true })
-        .then(clientList => {
-          if (clientList.length > 0) {
-            let client = clientList[0];
-            for (let i = 0; i < clientList.length; i++) {
-              if (clientList[i].focused) {
-                client = clientList[i];
-              }
-            }
-            return client.focus();
-          }
-          return clients.openWindow('/');
-        })
-    );
-  }
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.postMessage({
+            type: 'OPEN_ALARM_FROM_PUSH',
+            time: payload.time || '',
+            meds: payload.meds || []
+          });
+          return client.focus();
+        }
+      }
+      return clients.openWindow(targetUrl);
+    })
+  );
 });
 
 // Manejo de mensajes desde la app

@@ -3,186 +3,231 @@
 
 <head>
     <meta charset="utf-8" />
-    <title>MediClock Neo</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MediClock</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#F7F5F0">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1237/1237460.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
 
     <script src="js/sw-register.js"></script>
-
     <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
-    <div class="bg-animation"></div>
-    <div class="grid-pattern"></div>
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-    <div class="scanline"></div>
-
     <div class="app">
+        <!-- Editorial Header -->
         <header class="header">
-            <div class="logo">
-                <div class="logo-icon">💊</div>
-                <span class="logo-text">MediClock</span>
-                <span class="logo-badge">NEO</span>
+            <div class="header-meta">
+                <span class="header-date" id="headerDate">Hoy</span>
+                <div class="live-pill">
+                    <span class="live-dot"></span>
+                    <span>Activo</span>
+                </div>
             </div>
-            <p class="tagline">Sistema inteligente de medicación</p>
+            <div class="header-brand">
+                <h1 class="greeting" id="headerGreeting">MediClock</h1>
+                <p class="tagline">Control claro y puntual de tus tomas</p>
+            </div>
         </header>
 
-        <div class="tabs">
-            <button class="tab active" id="tabNuevo" data-tab="nuevo">
-                <span>✨</span>
-                <span>Nuevo</span>
-            </button>
-            <button class="tab" id="tabMedicamentos" data-tab="medicamentos">
-                <span>💊</span>
-                <span>Mis Medicamentos</span>
-            </button>
-        </div>
-
-        <div class="tab-content active" id="tabContentNuevo">
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-icon">✨</div>
-                    <h2 class="card-title">Nueva medicación</h2>
+        <!-- TAB 1: HOY (Vista Principal) -->
+        <main class="tab-content active" id="tabContentMedicamentos">
+            <!-- Hero Bento Card: Próxima Toma -->
+            <section class="next-dose-card" id="nextDoseCard">
+                <div class="next-dose-top">
+                    <span class="next-dose-label">PRÓXIMA TOMA</span>
+                    <span class="live-clock" id="liveClock">--:--</span>
                 </div>
-
-                <div class="form-group">
-                    <label class="form-label">Medicamento</label>
-                    <input type="text" id="nombre" class="form-input" placeholder="Ej: Paracetamol" autocomplete="off">
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Paciente</label>
-                    <input type="text" id="paciente" class="form-input" placeholder="Ej: María García"
-                        autocomplete="off">
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Cantidad</label>
-                    <div class="qty-row">
-                        <button class="qty-btn" id="menos">−</button>
-                        <input type="number" id="cant" class="form-input qty-input" value="1" step="0.25" min="0.25">
-                        <button class="qty-btn" id="mas">+</button>
+                <div class="next-dose-body" id="nextDoseBody">
+                    <div class="next-dose-time" id="nextDoseTime">--:--</div>
+                    <div class="next-dose-info">
+                        <div class="next-dose-name" id="nextDoseName">Sin tomas pendientes</div>
+                        <div class="next-dose-sub" id="nextDoseSub">Agrega un medicamento para empezar</div>
                     </div>
                 </div>
-
-                <div class="form-group">
-                    <label class="form-label">Hora</label>
-                    <input type="time" id="hora" class="form-input-time">
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Foto (opcional)</label>
-                    <div class="photo-zone" id="photoZone">
-                        <div class="photo-zone-icon">📷</div>
-                        <div class="photo-zone-text">Toca para capturar</div>
-                        <div class="photo-zone-hint">Ayuda a identificar el medicamento</div>
-                    </div>
-                    <img class="photo-preview" id="photoPreview" src="" alt="Preview">
-                </div>
-
-                <div class="btn-group">
-                    <button class="btn btn-primary btn-full" id="addBtn">
-                        <span>⚡</span>
-                        <span>Agregar</span>
+                <div class="next-dose-actions">
+                    <button class="hero-btn" id="calBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <span>Historial</span>
+                    </button>
+                    <button class="hero-btn hero-btn-accent" id="testBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        <span>Probar aviso</span>
                     </button>
                 </div>
+            </section>
 
-                <div class="settings">
-                    <div class="settings-toggle" id="settingsToggle">
-                        <div class="settings-label">
-                            <span>⚙️</span>
-                            <span>Configuración de alertas</span>
-                        </div>
-                        <span class="settings-arrow" id="settingsArrow">▼</span>
-                    </div>
-
-                    <div class="settings-panel" id="settingsPanel">
-                        <div class="switch-row">
-                            <span class="switch-text">Sonido de alarma</span>
-                            <label class="switch">
-                                <input type="checkbox" id="sonidoOn" checked>
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-
-                        <div class="switch-row">
-                            <span class="switch-text">Recordatorio por voz</span>
-                            <label class="switch">
-                                <input type="checkbox" id="vozOn" checked>
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-
-                        <div class="switch-row"
-                            style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 1rem; margin-top: 0.5rem;">
-                            <div style="flex: 1;">
-                                <span class="switch-text" style="display: block; color: var(--neon-cyan);">Modo
-                                    Bloqueo/2do Plano</span>
-                                <small
-                                    style="font-size: 0.65rem; color: var(--text-secondary); display: block; line-height: 1.2;">Mantiene
-                                    la app activa si el celular se bloquea</small>
-                            </div>
-                            <label class="switch">
-                                <input type="checkbox" id="bgModeOn">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-
-                        <div class="volume-row">
-                            <div class="volume-header">
-                                <span class="volume-label">Volumen</span>
-                                <span class="volume-value" id="volValue">70%</span>
-                            </div>
-                            <input type="range" class="volume-slider" id="volSlider" min="0" max="1" step="0.1"
-                                value="0.7">
-                        </div>
-
-                        <div class="btn-group" style="margin-top: 1rem;">
-                            <button class="btn btn-secondary" id="testSound">🔔 Probar</button>
-                            <button class="btn btn-secondary" id="testVoice">🗣️ Voz</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="tab-content" id="tabContentMedicamentos">
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-icon">💊</div>
-                    <h2 class="card-title">Mis medicamentos</h2>
+            <!-- Medication List -->
+            <section class="section-block">
+                <div class="section-header">
+                    <h2 class="section-title">Tus medicamentos</h2>
+                    <button class="text-action" id="quickAddLink">+ Añadir</button>
                 </div>
 
                 <ul class="med-list" id="lista"></ul>
 
                 <div class="empty" id="empty">
-                    <div class="empty-icon">💊</div>
-                    <h3 class="empty-title">Sin medicamentos</h3>
-                    <p class="empty-text">Agrega tu primera medicación en la pestaña "Nuevo"</p>
+                    <div class="empty-illustration">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                    </div>
+                    <h3 class="empty-title">Tu agenda está vacía</h3>
+                    <p class="empty-text">Registra tu primer medicamento para activar los recordatorios y el atajo de iPhone.</p>
+                    <button class="btn btn-primary" id="emptyAddBtn" style="margin-top: 1rem;">Agregar medicamento</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- TAB 2: AGREGAR MEDICAMENTO -->
+        <section class="tab-content" id="tabContentNuevo">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Nueva medicación</h2>
+                    <p class="card-subtitle">Se programará en tus avisos diarios</p>
                 </div>
 
-                <div class="btn-group" style="margin-top: 1.5rem;">
-                    <button class="btn btn-secondary" id="calBtn">
-                        <span>📅</span>
-                        <span>Historial</span>
-                    </button>
-                    <button class="btn btn-secondary" id="testBtn">
-                        <span>🧪</span>
-                        <span>Probar Alarma</span>
-                    </button>
+                <div class="form-group">
+                    <label class="form-label" for="nombre">Nombre del medicamento</label>
+                    <input type="text" id="nombre" class="form-input" placeholder="Ej: Losartán 50mg" autocomplete="off">
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label class="form-label" for="paciente">Para quién</label>
+                        <input type="text" id="paciente" class="form-input" placeholder="Ej: Mamá" autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="hora">Hora</label>
+                        <input type="time" id="hora" class="form-input-time">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cant">Cantidad por toma</label>
+                    <div class="qty-row">
+                        <button class="qty-btn" id="menos" type="button">−</button>
+                        <input type="number" id="cant" class="form-input qty-input" value="1" step="0.25" min="0.25">
+                        <button class="qty-btn" id="mas" type="button">+</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Foto de la caja o pastilla (opcional)</label>
+                    <div class="photo-zone" id="photoZone">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                        <div class="photo-zone-text">Tomar o elegir foto</div>
+                        <div class="photo-zone-hint">Para reconocerla rápido al sonar la alarma</div>
+                    </div>
+                    <img class="photo-preview" id="photoPreview" src="" alt="Vista previa del medicamento">
+                </div>
+
+                <button class="btn btn-primary btn-full" id="addBtn">Guardar medicamento</button>
+            </div>
+        </section>
+
+        <!-- TAB 3: AJUSTES -->
+        <section class="tab-content" id="tabContentAjustes">
+            <div class="card">
+                <div class="card-header" id="settingsToggle" style="cursor: pointer; border-bottom: none; padding-bottom: 0; margin-bottom: 0.75rem;">
+                    <div>
+                        <h2 class="card-title">Sonido y voz</h2>
+                        <p class="card-subtitle">Configura cómo avisa MediClock</p>
+                    </div>
+                    <span class="settings-arrow open" id="settingsArrow" style="display: none;">▼</span>
+                </div>
+
+                <div class="settings-panel open" id="settingsPanel">
+                    <div class="switch-row">
+                        <span class="switch-text">Sonido de alarma</span>
+                        <label class="switch">
+                            <input type="checkbox" id="sonidoOn" checked>
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="switch-row">
+                        <span class="switch-text">Recordatorio por voz</span>
+                        <label class="switch">
+                            <input type="checkbox" id="vozOn" checked>
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="voice-row">
+                        <label class="form-label" for="voiceSelect" style="margin-bottom: 0.35rem;">Voz del recordatorio</label>
+                        <select id="voiceSelect" class="form-input">
+                            <option value="">Automática (mejor disponible)</option>
+                        </select>
+                        <small class="switch-hint" style="margin-top: 0.35rem;">En iPhone puedes descargar voces "Mejorada / Siri" en Ajustes → Accesibilidad → Contenido leído → Voces.</small>
+                    </div>
+
+                    <div class="volume-row">
+                        <div class="volume-header">
+                            <span class="volume-label">Volumen de aviso</span>
+                            <span class="volume-value" id="volValue">70%</span>
+                        </div>
+                        <input type="range" class="volume-slider" id="volSlider" min="0" max="1" step="0.1" value="0.7">
+                    </div>
+
+                    <div class="btn-group" style="margin-top: 1.1rem;">
+                        <button class="btn btn-secondary" id="testSound">🔔 Probar sonido</button>
+                        <button class="btn btn-secondary" id="testVoice">🗣️ Probar voz</button>
+                    </div>
+
+                    <div class="sync-row">
+                        <label class="form-label" style="margin-bottom: 0.35rem;">Avisos con pantalla bloqueada (iPhone)</label>
+                        <button class="btn btn-primary btn-full" id="enablePushBtn" type="button">
+                            <span>🔔 Activar avisos en este celular</span>
+                        </button>
+                        <button class="btn btn-secondary btn-full" id="testPushBtn" type="button" style="margin-top: 0.55rem;">
+                            <span>📨 Enviar notificación de prueba</span>
+                        </button>
+                        <small class="switch-hint" id="pushStatus" style="margin-top: 0.4rem;">Instala MediClock en pantalla de inicio y activa los avisos aquí.</small>
+                    </div>
+
+                    <div class="sync-row">
+                        <label class="form-label" for="syncCodeInput" style="margin-bottom: 0.35rem;">Código familiar (para compartir agenda)</label>
+                        <div class="sync-code-wrap">
+                            <input type="text" id="syncCodeInput" class="form-input sync-input" placeholder="mama-2026" autocomplete="off">
+                            <button class="btn btn-secondary sync-copy-btn" id="copyShortcutUrlBtn" type="button">Sincronizar</button>
+                        </div>
+                        <small class="switch-hint" id="syncStatus" style="margin-top: 0.35rem;">Comprobando sincronización...</small>
+                    </div>
+
+                    <div class="share-row">
+                        <button class="btn btn-whatsapp-outline btn-full" id="shareShortcutBtn">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                            <span>Compartir horarios por WhatsApp</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 
+    <!-- Floating iOS Bottom Dock -->
+    <nav class="bottom-dock" aria-label="Navegación principal">
+        <button class="tab active" id="tabMedicamentos" data-tab="medicamentos">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Hoy</span>
+        </button>
+        <button class="tab" id="tabNuevo" data-tab="nuevo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            <span>Agregar</span>
+        </button>
+        <button class="tab" id="tabAjustes" data-tab="ajustes">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Ajustes</span>
+        </button>
+    </nav>
+
+    <!-- Modals -->
     <div class="modal-bg" id="alertModal">
         <div class="modal">
             <div class="modal-body">
@@ -196,17 +241,15 @@
                     </div>
 
                     <h2 class="alert-title">Es hora de tu medicación</h2>
-
-                    <div class="alert-medications-list" id="alertMedicationsList">
-                    </div>
+                    <div class="alert-medications-list" id="alertMedicationsList"></div>
                 </div>
             </div>
 
             <div class="modal-footer">
                 <p class="modal-total" id="alertTotal">Total: 0 medicamentos (0 unidades)</p>
                 <div class="btn-group">
-                    <button class="btn btn-danger" id="alertClose">Cerrar</button>
-                    <button class="btn btn-success" id="alertTake">✓ Tomado</button>
+                    <button class="btn btn-danger" id="alertClose">Posponer</button>
+                    <button class="btn btn-success" id="alertTake">✓ Ya la tomé</button>
                 </div>
             </div>
         </div>
@@ -222,14 +265,12 @@
                         <h2 class="modal-title" id="detailName">MEDICAMENTO</h2>
                     </div>
                 </div>
-                <div class="detail-times-title">Horarios programados</div>
+                <div class="detail-times-title">Horarios programados (toca uno para editar)</div>
                 <div id="detailTimes"></div>
             </div>
 
             <div class="modal-footer">
-                <div class="btn-group">
-                    <button class="btn btn-secondary" id="detailClose">Cerrar</button>
-                </div>
+                <button class="btn btn-secondary btn-full" id="detailClose">Cerrar</button>
             </div>
         </div>
     </div>
@@ -237,7 +278,6 @@
     <div class="modal-bg edit-time-modal" id="editTimeModal">
         <div class="modal">
             <div class="modal-header">
-                <div class="modal-icon">✏️</div>
                 <h2 class="modal-title">Editar horario</h2>
                 <p class="modal-subtitle" id="editTimeMedName"></p>
             </div>
@@ -251,16 +291,15 @@
                 <div class="form-group">
                     <label class="form-label">Cantidad</label>
                     <div class="qty-row">
-                        <button class="qty-btn" id="editMenos">−</button>
-                        <input type="number" id="editCant" class="form-input qty-input" value="1" step="0.25"
-                            min="0.25">
-                        <button class="qty-btn" id="editMas">+</button>
+                        <button class="qty-btn" id="editMenos" type="button">−</button>
+                        <input type="number" id="editCant" class="form-input qty-input" value="1" step="0.25" min="0.25">
+                        <button class="qty-btn" id="editMas" type="button">+</button>
                     </div>
                 </div>
 
                 <div class="edit-time-actions">
-                    <button class="btn btn-danger" id="deleteTime">🗑️ Eliminar</button>
-                    <button class="btn btn-success" id="saveEditTime">💾 Guardar</button>
+                    <button class="btn btn-danger" id="deleteTime">Eliminar</button>
+                    <button class="btn btn-success" id="saveEditTime">Guardar</button>
                 </div>
             </div>
 
@@ -273,7 +312,6 @@
     <div class="modal-bg" id="calModal">
         <div class="modal">
             <div class="modal-header">
-                <div class="modal-icon">📅</div>
                 <h2 class="modal-title">Historial de tomas</h2>
             </div>
 
@@ -288,7 +326,6 @@
     <div class="modal-bg" id="addTimeModal">
         <div class="modal">
             <div class="modal-header">
-                <div class="modal-icon">➕</div>
                 <h2 class="modal-title">Agregar nueva hora</h2>
                 <p class="modal-subtitle" id="addTimeMedName"></p>
             </div>
@@ -302,27 +339,24 @@
                 <div class="form-group">
                     <label class="form-label">Cantidad</label>
                     <div class="qty-row">
-                        <button class="qty-btn" id="newMenos">−</button>
+                        <button class="qty-btn" id="newMenos" type="button">−</button>
                         <input type="number" id="newCant" class="form-input qty-input" value="1" step="0.25" min="0.25">
-                        <button class="qty-btn" id="newMas">+</button>
+                        <button class="qty-btn" id="newMas" type="button">+</button>
                     </div>
-                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">
-                        Ej: 1.25 para 1¼ pastillas
-                    </div>
+                    <div class="form-hint">Ej: 1.25 para 1¼ pastillas</div>
                 </div>
             </div>
 
             <div class="modal-footer">
                 <div class="btn-group">
                     <button class="btn btn-secondary" id="cancelAddTime">Cancelar</button>
-                    <button class="btn btn-success" id="saveAddTime">✓ Agregar Hora</button>
+                    <button class="btn btn-success" id="saveAddTime">Agregar hora</button>
                 </div>
             </div>
         </div>
     </div>
 
     <audio id="audio" preload="auto" loop></audio>
-    <audio id="silentAudio" preload="auto" loop></audio>
 
     <script src="js/app.js"></script>
     <script>

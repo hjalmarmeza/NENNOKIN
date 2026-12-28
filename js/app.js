@@ -6,7 +6,7 @@ let medsActuales = [];
 let horaActual = '';
 let intervalo = null;
 let audioCtx = null;
-let pestañaActual = 'nuevo';
+let pestañaActual = 'medicamentos';
 let medColors = {};
 let editingTimeData = null;
 let checkInterval = null;
@@ -30,10 +30,6 @@ function initializeAlarmSystem() {
     requestNotificationPermissions();
     setupBackgroundSync();
 
-    if ($('bgModeOn').checked) {
-        startSilentAudio();
-    }
-
     checkAlarms();
     if (checkInterval) clearInterval(checkInterval);
     checkInterval = setInterval(checkAlarms, 10000); // Más frecuente: cada 10 segundos
@@ -42,54 +38,6 @@ function initializeAlarmSystem() {
     document.addEventListener('click', handleUserInteraction);
 }
 
-
-async function startSilentAudio() {
-    const silent = $('silentAudio');
-    if (!silent) return;
-
-    // Cargamos un audio real. Volumen bajo pero existente para que iOS lo respete.
-    silent.src = 'https://raw.githubusercontent.com/anars/blank-audio/master/10-seconds-of-silence.mp3';
-    silent.loop = true;
-    silent.volume = 0.1;
-
-    try {
-        await silent.play();
-        console.log('🎧 Canal de protección iniciado');
-
-        if ('mediaSession' in navigator) {
-            navigator.mediaSession.metadata = new MediaMetadata({
-                title: 'MediClock Activo',
-                artist: 'Protección de Alarmas',
-                album: 'Sistema de Salud',
-                artwork: [{ src: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png', sizes: '512x512', type: 'image/png' }]
-            });
-
-            navigator.mediaSession.playbackState = 'playing';
-
-            // Impedimos que el sistema pause el audio de protección
-            const actionHandlers = [
-                ['play', () => { if ($('bgModeOn').checked) silent.play(); }],
-                ['pause', () => { if ($('bgModeOn').checked) silent.play(); }],
-                ['stop', () => { if ($('bgModeOn').checked) silent.play(); }],
-            ];
-
-            actionHandlers.forEach(([action, handler]) => {
-                try { navigator.mediaSession.setActionHandler(action, handler); } catch (e) { }
-            });
-        }
-    } catch (e) {
-        console.warn('⚠️ Requiere interacción para activar segundo plano:', e);
-    }
-}
-
-
-function stopSilentAudio() {
-    const silent = $('silentAudio');
-    if (silent) {
-        silent.pause();
-        console.log('🎧 Modo segundo plano: Audio desactivado');
-    }
-}
 
 function setupBackgroundSync() {
     if ('serviceWorker' in navigator && 'SyncManager' in window) {
@@ -124,7 +72,6 @@ function handleUserInteraction() {
     }
 
     const audio = $('audio');
-    const silent = $('silentAudio');
 
     // Intento de pre-reproducción para ganar permisos en iOS
     if (audio) {
@@ -132,11 +79,7 @@ function handleUserInteraction() {
         audio.play().then(() => { audio.pause(); }).catch(() => { });
     }
 
-    if ($('bgModeOn').checked && silent && silent.paused) {
-        startSilentAudio();
-    }
-
-    if (medsActuales.length > 0 && alarmaOn) {
+    if (medsActuales.length > 0 && alarmaOn && !intervalo && !('speechSynthesis' in window && speechSynthesis.speaking)) {
         playAlarmSound();
     }
 }
@@ -280,6 +223,78 @@ function playAlarmSoundForced() {
 }
 
 // CORRECCIÓN 2: Sonido de alarma mejorado
+function getConfiguredVolume() {
+    const raw = parseFloat(volSlider.value);
+    return Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 0.7;
+}
+
+function playTrumpetNote(ctx, freq, startTime, duration, volume) {
+    if (volume <= 0) return;
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    // Brass-like blend: bright sawtooth + warm triangle slightly detuned
+    osc1.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(freq, startTime);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 1.003, startTime);
+
+    // Brass embouchure filter sweep
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(2.5, startTime);
+    filter.frequency.setValueAtTime(550, startTime);
+    filter.frequency.exponentialRampToValueAtTime(2400, startTime + 0.06);
+    filter.frequency.exponentialRampToValueAtTime(1400, startTime + duration);
+
+    // Smooth trumpet attack & sustain proportional to slider (0% -> 100%)
+    const peak = Math.min(0.75, volume * 0.65);
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(peak, startTime + 0.035);
+    gain.gain.setValueAtTime(peak * 0.85, startTime + duration * 0.72);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc1.start(startTime);
+    osc2.start(startTime);
+    osc1.stop(startTime + duration + 0.03);
+    osc2.stop(startTime + duration + 0.03);
+}
+
+async function ensureAudioReady() {
+    if (!audioCtx || audioCtx.state === 'closed') {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+        try {
+            await audioCtx.resume();
+        } catch (e) {
+            console.warn('No se pudo reanudar AudioContext:', e);
+        }
+    }
+    return audioCtx;
+}
+
+async function playTrumpetFanfare(volume) {
+    const ctx = await ensureAudioReady();
+    const now = ctx.currentTime + 0.02;
+    // Fanfarria musical clara y cálida (Do5 - Mi5 - Sol5 - Do6)
+    const notes = [
+        { freq: 523.25, offset: 0.00, dur: 0.16 },
+        { freq: 659.25, offset: 0.18, dur: 0.16 },
+        { freq: 783.99, offset: 0.36, dur: 0.18 },
+        { freq: 1046.50, offset: 0.56, dur: 0.52 }
+    ];
+
+    notes.forEach(n => playTrumpetNote(ctx, n.freq, now + n.offset, n.dur, volume));
+}
+
 function playAlarmSound() {
     if (!sonidoOn.checked) return;
 
@@ -287,47 +302,25 @@ function playAlarmSound() {
     alarmaOn = true;
 
     try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        const sonarBeep = () => {
+        const triggerFanfare = () => {
             if (!alarmaOn) return;
-
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-
-            // Frecuencia alternante (tipo sirena de ambulancia) para llamar la atención
-            const freq = (Math.floor(Date.now() / 500) % 2 === 0) ? 880 : 660;
-
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
-            gain.gain.setValueAtTime(parseFloat(volSlider.value), audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.5);
-
-            if ('vibrate' in navigator) navigator.vibrate(200);
+            playTrumpetFanfare(getConfiguredVolume());
+            if ('vibrate' in navigator) navigator.vibrate([180, 90, 180]);
         };
 
         if (intervalo) clearInterval(intervalo);
-        sonarBeep();
-        intervalo = setInterval(sonarBeep, 500);
+        triggerFanfare();
+        intervalo = setInterval(triggerFanfare, 2600);
 
         if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({
-                title: '🚨 ¡TOCA TOMAR MEDICINA! 🚨',
-                artist: 'MediClock Activo',
-                artwork: [{ src: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png', sizes: '512x512', type: 'image/png' }]
+                title: 'Hora de tu medicación',
+                artist: 'MediClock Activo'
             });
             navigator.mediaSession.playbackState = 'playing';
         }
     } catch (e) {
-        console.error('Fallo en sirena:', e);
+        console.error('Fallo en sonido de aviso:', e);
     }
 }
 
@@ -373,11 +366,6 @@ function stopAlarm() {
         intervalo = null;
     }
 
-    if (audioCtx) {
-        audioCtx.close().catch(() => { });
-        audioCtx = null;
-    }
-
     const audio = $('audio');
     if (audio) {
         audio.pause();
@@ -395,24 +383,92 @@ function stopAlarm() {
     }
 }
 
-// CORRECCIÓN 3: Voz mejorada con manejo de espera
-async function playVoiceReminder() {
-    if (!vozOn.checked || !('speechSynthesis' in window)) return;
+function scoreSpanishVoice(v) {
+    if (!v || !v.lang || !v.lang.toLowerCase().startsWith('es')) return -1000;
+    const name = (v.name || '').toLowerCase();
+    let score = 10;
+    if (name.includes('natural') || name.includes('neural') || name.includes('online')) score += 100;
+    if (name.includes('siri')) score += 80;
+    if (name.includes('enhanced') || name.includes('premium') || name.includes('mejorada')) score += 70;
+    if (name.includes('google')) score += 50;
+    if (['paulina', 'mónica', 'monica', 'luciana', 'marisol', 'isabela', 'sofia', 'sofía', 'helena'].some(n => name.includes(n))) score += 25;
+    if (!v.localService) score += 15;
+    if (name.includes('compact') || name.includes('espeak')) score -= 40;
+    return score;
+}
 
-    // Cancelar cualquier voz previa
-    speechSynthesis.cancel();
+function getSortedSpanishVoices() {
+    if (!('speechSynthesis' in window) || !speechSynthesis.getVoices) return [];
+    const sorted = speechSynthesis.getVoices()
+        .filter(v => v.lang && v.lang.toLowerCase().startsWith('es'))
+        .sort((a, b) => scoreSpanishVoice(b) - scoreSpanishVoice(a));
+
+    const seen = new Set();
+    return sorted.filter(v => {
+        const key = (v.name || '').trim().toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
+function pickBestSpanishVoice() {
+    const voices = getSortedSpanishVoices();
+    const select = $('voiceSelect');
+    const savedUri = select ? select.value : (JSON.parse(localStorage.getItem('mcConfig') || '{}').voiceURI || '');
+    if (savedUri) {
+        const chosen = voices.find(v => v.voiceURI === savedUri);
+        if (chosen) return chosen;
+    }
+    return voices[0] || null;
+}
+
+function populateVoiceSelect() {
+    const select = $('voiceSelect');
+    if (!select) return;
+    const voices = getSortedSpanishVoices();
+    const savedUri = JSON.parse(localStorage.getItem('mcConfig') || '{}').voiceURI || '';
+    select.innerHTML = '<option value="">Automática (mejor disponible)</option>';
+    voices.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (savedUri && v.voiceURI === savedUri) opt.selected = true;
+        select.appendChild(opt);
+    });
+}
+
+function applyNaturalVoiceSettings(u) {
+    const best = pickBestSpanishVoice();
+    if (best) u.voice = best;
+    u.lang = best ? best.lang : 'es-ES';
+    u.rate = 0.96;
+    u.pitch = 1.03;
+    u.volume = getConfiguredVolume();
+}
+
+async function playVoiceReminder() {
+    if (!vozOn.checked || !('speechSynthesis' in window)) {
+        if (sonidoOn.checked && alarmaOn) playAlarmSound();
+        return;
+    }
+
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+        speechSynthesis.cancel();
+    }
 
     const pacientes = [...new Set(medsActuales.map(m => m.paciente))];
-    let msg = `Son las ${horaActual}. `;
+    let msg = '';
 
     if (pacientes.length === 1) {
         const paciente = pacientes[0];
         const medicamentos = medsActuales.filter(m => m.paciente === paciente);
+        msg = `Hola ${paciente}. Son las ${horaActual}. `;
 
         if (medicamentos.length === 1) {
-            msg += `${upper(paciente)}, te toca tomar ${medicamentos[0].nombre}, ${medicamentos[0].cantidad} ${medicamentos[0].cantidad === 1 ? 'pastilla' : 'pastillas'}.`;
+            msg += `Es momento de tomar ${medicamentos[0].nombre}, ${medicamentos[0].cantidad} ${medicamentos[0].cantidad === 1 ? 'pastilla' : 'pastillas'}.`;
         } else {
-            msg += `${upper(paciente)}, te tocan ${medicamentos.length} medicamentos: `;
+            msg += `Es momento de tomar tus ${medicamentos.length} medicamentos: `;
             msg += medicamentos.map((med, index) => {
                 const connector = index === medicamentos.length - 1 ? ' y ' :
                     index === 0 ? '' : ', ';
@@ -420,7 +476,7 @@ async function playVoiceReminder() {
             }).join('') + '.';
         }
     } else {
-        msg += 'Atención, es hora de medicación para ';
+        msg = `Son las ${horaActual}. Es hora de medicación para `;
         msg += pacientes.map((paciente, index) => {
             const medicamentos = medsActuales.filter(m => m.paciente === paciente);
             const connector = index === pacientes.length - 1 ? ' y ' :
@@ -439,47 +495,45 @@ async function playVoiceReminder() {
 
     return new Promise(resolve => {
         const u = new SpeechSynthesisUtterance(msg);
-        u.lang = 'es-ES';
-        u.rate = 0.9;
-        u.volume = parseFloat(volSlider.value);
-        u.onend = () => {
-            console.log('🗣️ Voz finalizada');
-            // Iniciar sonido inmediatamente después de la voz
-            setTimeout(() => {
-                if (sonidoOn.checked) {
-                    playAlarmSound();
-                }
-                resolve();
-            }, 500);
-        };
-        u.onerror = (e) => {
-            console.error('❌ Error en voz:', e);
-            // Iniciar sonido incluso si hay error en la voz
-            if (sonidoOn.checked) {
+        applyNaturalVoiceSettings(u);
+
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            if (sonidoOn.checked && alarmaOn && !intervalo) {
                 playAlarmSound();
             }
             resolve();
         };
 
-        // Pequeño retraso antes de iniciar la voz
-        setTimeout(() => {
-            try {
-                speechSynthesis.speak(u);
-            } catch (e) {
-                console.error('Error al iniciar voz:', e);
-                resolve();
-            }
-        }, 300);
+        u.onend = () => {
+            console.log('🗣️ Voz finalizada');
+            setTimeout(finish, 300);
+        };
+        u.onerror = (e) => {
+            console.error('❌ Error en voz:', e);
+            finish();
+        };
+
+        try {
+            speechSynthesis.speak(u);
+            setTimeout(() => {
+                if (!done && !speechSynthesis.speaking) finish();
+            }, 6000);
+        } catch (e) {
+            console.error('Error al iniciar voz:', e);
+            finish();
+        }
     });
 }
 
-// CORRECCIÓN 4: Ventana de alerta con usuario visible
+// CORRECCIÓN 4: Ventana de alerta con foto grande y datos claros
 function showAlert() {
     if (!medsActuales.length) return;
 
     const pacientes = [...new Set(medsActuales.map(m => m.paciente))];
 
-    // Saludo según número de pacientes
     if (pacientes.length === 1) {
         $('alertGreeting').textContent = `Hola ${upper(pacientes[0])}`;
     } else {
@@ -494,13 +548,18 @@ function showAlert() {
     medsActuales.forEach(med => {
         const medElement = document.createElement('div');
         medElement.className = 'alert-medication-container';
+        const imgHtml = med.foto
+            ? `<img class="alert-medication-img" src="${med.foto}" alt="${med.nombre}">`
+            : `<div class="alert-medication-placeholder">💊</div>`;
         medElement.innerHTML = `
-                    <div class="alert-medication-header">
-                        <div class="alert-medication-name" title="${upper(med.nombre)}">${upper(med.nombre)}</div>
-                        <div class="alert-medication-patient">${upper(med.paciente)}</div>
+                    ${imgHtml}
+                    <div class="alert-medication-footer">
+                        <div class="alert-medication-header">
+                            <div class="alert-medication-name" title="${upper(med.nombre)}">${upper(med.nombre)}</div>
+                            <div class="alert-medication-patient">${upper(med.paciente)}</div>
+                        </div>
+                        <div class="alert-medication-qty">${med.cantidad} ${med.cantidad === 1 ? 'pastilla' : 'pastillas'}</div>
                     </div>
-                    <img class="alert-medication-img" src="${med.foto || 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png'}" alt="${med.nombre}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/1237/1237460.png'">
-                    <div class="alert-medication-qty">${med.cantidad} ${med.cantidad === 1 ? 'pastilla' : 'pastillas'}</div>
                 `;
         alertMedicationsList.appendChild(medElement);
     });
@@ -509,8 +568,6 @@ function showAlert() {
     $('alertTotal').textContent = `Total: ${medsActuales.length} medicamento${medsActuales.length > 1 ? 's' : ''} (${total} unidades)`;
 
     alertModal.classList.add('open');
-
-    // Activar alarma después de mostrar la alerta
     activateAlarm();
 }
 
@@ -518,17 +575,23 @@ async function activateAlarm() {
     console.log('🔔 Activando sistema de alerta dual...');
     alarmaOn = true;
 
-    // Ejecutar voz y sonido de forma inteligente
-    if (vozOn.checked) {
-        playVoiceReminder();
+    if (sonidoOn.checked) {
+        await playTrumpetFanfare(getConfiguredVolume());
     }
 
-    // Si el sonido está activo, lanzarlo tras un pequeño delay 
-    // Esto asegura que suene aunque la voz falle o se bloquee
-    if (sonidoOn.checked) {
-        setTimeout(() => {
-            if (alarmaOn) playAlarmSound();
-        }, vozOn.checked ? 2000 : 0);
+    if (vozOn.checked) {
+        if (sonidoOn.checked) {
+            setTimeout(() => {
+                if (alarmaOn) playVoiceReminder();
+            }, 1150);
+        } else {
+            playVoiceReminder();
+        }
+    } else if (sonidoOn.checked) {
+        if (intervalo) clearInterval(intervalo);
+        intervalo = setInterval(() => {
+            if (alarmaOn) playTrumpetFanfare(getConfiguredVolume());
+        }, 2800);
     }
 
     if ('vibrate' in navigator) {
@@ -584,9 +647,8 @@ function render() {
         const colorClass = getMedColor(m.nombre);
 
         const li = document.createElement('li');
-        li.className = 'med-item';
+        li.className = `med-item ${colorClass}`;
         li.dataset.id = id;
-        li.style.borderLeft = `3px solid var(--${colorClass.split('-')[1]})`;
 
         li.innerHTML = `
                     ${m.foto
@@ -641,6 +703,8 @@ function render() {
         setupTimeChipListeners(li, id, m);
         lista.appendChild(li);
     });
+
+    updateNextDoseCard();
 }
 
 function showDetail(id) {
@@ -689,16 +753,89 @@ function cambiarPestaña(nombrePestaña) {
     }
 }
 
+const SYNC_API = 'https://mediclock-sync.lumie.workers.dev';
+
+function getSyncCode() {
+    let code = localStorage.getItem('mcSyncCode');
+    if (!code || /^mc-[a-z0-9]{6}$/.test(code)) {
+        code = 'mama-2026';
+        localStorage.setItem('mcSyncCode', code);
+    }
+    return code;
+}
+
+function getShortcutUrl() {
+    return `${SYNC_API}/api/ahora/${encodeURIComponent(getSyncCode())}`;
+}
+
+function setSyncStatus(msg) {
+    const el = $('syncStatus');
+    if (el) el.textContent = msg;
+}
+
+async function syncToCloud() {
+    const code = getSyncCode();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
+    const clean = {};
+    Object.keys(meds).forEach(id => {
+        const m = meds[id];
+        if (!m) return;
+        clean[id] = { nombre: m.nombre, paciente: m.paciente, horas: m.horas || [] };
+    });
+    const count = Object.keys(clean).length;
+    try {
+        const res = await fetch(`${SYNC_API}/api/sync/${encodeURIComponent(code)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ meds: clean, tz })
+        });
+        if (res.ok) {
+            setSyncStatus(`✓ En la nube (${count} ${count === 1 ? 'medicina' : 'medicinas'}) · Código: ${code}`);
+        } else {
+            setSyncStatus(`⚠️ No se pudo sincronizar (HTTP ${res.status})`);
+        }
+    } catch (e) {
+        console.warn('Sync offline (se mantiene local):', e);
+        setSyncStatus('⚠️ Sin conexión a la nube (guardado solo en este navegador)');
+    }
+}
+
+async function pullFromCloud(codeOverride) {
+    const code = (codeOverride || getSyncCode()).trim();
+    if (!code) return;
+    try {
+        const res = await fetch(`${SYNC_API}/api/sync/${encodeURIComponent(code)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.meds && Object.keys(data.meds).length > 0) {
+            const merged = {};
+            Object.keys(data.meds).forEach(id => {
+                merged[id] = {
+                    ...data.meds[id],
+                    foto: (meds[id] && meds[id].foto) ? meds[id].foto : ''
+                };
+            });
+            meds = merged;
+            localStorage.setItem('medsMC2', JSON.stringify(meds));
+            render();
+        }
+    } catch (e) {
+        console.warn('No se pudo cargar desde la nube:', e);
+    }
+}
+
 function save() {
     localStorage.setItem('medsMC2', JSON.stringify(meds));
+    syncToCloud();
 }
 
 function saveConfig() {
+    const select = $('voiceSelect');
     localStorage.setItem('mcConfig', JSON.stringify({
         sound: sonidoOn.checked,
         voice: vozOn.checked,
-        bgMode: $('bgModeOn').checked,
-        vol: parseFloat(volSlider.value)
+        vol: parseFloat(volSlider.value),
+        voiceURI: select ? select.value : ''
     }));
 }
 
@@ -706,7 +843,6 @@ function loadConfig() {
     const c = JSON.parse(localStorage.getItem('mcConfig') || '{}');
     if (c.sound !== undefined) sonidoOn.checked = c.sound;
     if (c.voice !== undefined) vozOn.checked = c.voice;
-    if (c.bgMode !== undefined) $('bgModeOn').checked = c.bgMode;
     if (c.vol !== undefined) {
         volSlider.value = c.vol;
         volValue.textContent = Math.round(c.vol * 100) + '%';
@@ -715,29 +851,9 @@ function loadConfig() {
 
 function showToast(titulo, mensaje, tipo = 'info') {
     const toast = document.createElement('div');
-    const color = tipo === 'info' ? 'var(--neon-violet)' :
-        tipo === 'success' ? 'var(--neon-green)' : 'var(--neon-orange)';
-
-    toast.style.cssText = `
-                position: fixed;
-                top: 100px;
-                left: 50%;
-                transform: translateX(-50%);
-                background: linear-gradient(135deg, ${color}, rgba(139, 92, 246, 0.9));
-                color: white;
-                padding: 1rem 1.5rem;
-                border-radius: 16px;
-                font-weight: 600;
-                z-index: 9999;
-                box-shadow: 0 0 40px rgba(139, 92, 246, 0.4);
-                animation: toastIn 0.4s ease;
-                font-size: 0.9rem;
-                border: 1px solid rgba(255, 255, 255, 0.3);
-                text-align: center;
-                max-width: 85%;
-                backdrop-filter: blur(10px);
-            `;
-    toast.innerHTML = `<strong>${titulo}</strong><br><small>${mensaje}</small>`;
+    const variantClass = tipo === 'success' ? 'toast--success' : tipo === 'warning' ? 'toast--warning' : '';
+    toast.className = `toast ${variantClass}`.trim();
+    toast.innerHTML = `<strong>${titulo}</strong>${mensaje ? ` · ${mensaje}` : ''}`;
     toast.id = 'toast-' + Date.now();
 
     const existing = document.querySelector('[id^="toast-"]');
@@ -746,16 +862,183 @@ function showToast(titulo, mensaje, tipo = 'info') {
     document.body.appendChild(toast);
     setTimeout(() => {
         const t = document.getElementById(toast.id);
-        if (t) {
-            t.style.animation = 'toastOut 0.4s ease forwards';
-            setTimeout(() => t.remove(), 400);
-        }
+        if (t) t.remove();
     }, 3000);
 }
 
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+}
+
+function setPushStatus(msg) {
+    const el = $('pushStatus');
+    if (el) el.textContent = msg;
+}
+
+async function checkPushStatus() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        setPushStatus('⚠️ Este navegador no soporta Push. En iPhone ábrelo desde "Pantalla de inicio".');
+        return;
+    }
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub && Notification.permission === 'granted') {
+            setPushStatus('✓ Avisos Push activados en este celular');
+            if ($('enablePushBtn')) $('enablePushBtn').textContent = '✓ Avisos activados (re-sincronizar)';
+        } else {
+            setPushStatus('Toca "Activar avisos" para recibir notificaciones con el celular bloqueado.');
+        }
+    } catch {
+        setPushStatus('Activa los avisos cuando añadas MediClock a tu pantalla de inicio.');
+    }
+}
+
+async function enableWebPush() {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        showToast('En iPhone', 'Añade MediClock a Pantalla de Inicio desde Safari primero', 'warning');
+        return false;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        setPushStatus('⚠️ Permiso denegado. Actívalo en Ajustes → Notificaciones.');
+        showToast('Permiso denegado', 'Permite las notificaciones para avisarte', 'warning');
+        return false;
+    }
+
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        const keyRes = await fetch(`${SYNC_API}/api/vapid-public-key`);
+        const { publicKey } = await keyRes.json();
+        const applicationServerKey = urlBase64ToUint8Array(publicKey);
+
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+            sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey
+            });
+        }
+
+        const code = getSyncCode();
+        await syncToCloud();
+        const subRes = await fetch(`${SYNC_API}/api/push/subscribe/${encodeURIComponent(code)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(sub.toJSON())
+        });
+        if (!subRes.ok) throw new Error('Error guardando suscripción');
+
+        setPushStatus(`✓ Avisos Push activados · Código: ${code}`);
+        if ($('enablePushBtn')) $('enablePushBtn').textContent = '✓ Avisos activados';
+        showToast('🔔 Avisos activados', 'Ya llegarán aunque el celular esté bloqueado', 'success');
+        return true;
+    } catch (e) {
+        console.error('Error activando Push:', e);
+        setPushStatus('⚠️ Error al activar Push. Asegúrate de abrir desde Pantalla de Inicio.');
+        showToast('Error al activar', 'Abre MediClock desde tu pantalla de inicio', 'warning');
+        return false;
+    }
+}
+
+async function testWebPush() {
+    const ok = await enableWebPush();
+    if (!ok) return;
+    try {
+        const code = getSyncCode();
+        const res = await fetch(`${SYNC_API}/api/push/test/${encodeURIComponent(code)}`, {
+            method: 'POST'
+        });
+        const data = await res.json();
+        if (data.sent > 0) {
+            showToast('📨 Notificación enviada', 'Revisa la barra de notificaciones', 'success');
+        } else {
+            showToast('Sin respuesta Push', 'Verifica permisos de notificación en iOS', 'warning');
+        }
+    } catch (e) {
+        console.error('Error en prueba Push:', e);
+        showToast('Error enviando prueba', 'Revisa tu conexión', 'warning');
+    }
+}
+
+function openAlarmFromPush(time, pushMeds) {
+    if (!Array.isArray(pushMeds) || !pushMeds.length) return;
+    medsActuales = pushMeds.map(pm => {
+        const local = meds[pm.id] || Object.values(meds).find(m => upper(m.nombre) === upper(pm.nombre));
+        return {
+            id: pm.id || '',
+            paciente: pm.paciente || (local && local.paciente) || 'MAMÁ',
+            nombre: pm.nombre || (local && local.nombre) || 'Medicamento',
+            cantidad: pm.cantidad || 1,
+            foto: (local && local.foto) ? local.foto : ''
+        };
+    });
+    const now = new Date();
+    horaActual = time || `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    showAlert();
+}
+
 window.onload = function () {
+    const params = new URLSearchParams(window.location.search);
+    const urlSync = params.get('sync');
+    if (urlSync && /^[a-zA-Z0-9_-]{4,40}$/.test(urlSync)) {
+        localStorage.setItem('mcSyncCode', urlSync);
+    }
+
+    const syncInput = $('syncCodeInput');
+    if (syncInput) {
+        syncInput.value = getSyncCode();
+        syncInput.onchange = async () => {
+            const val = syncInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+            if (val.length < 4) {
+                showToast('Código muy corto', 'Usa al menos 4 letras o números', 'warning');
+                syncInput.value = getSyncCode();
+                return;
+            }
+            localStorage.setItem('mcSyncCode', val);
+            syncInput.value = val;
+            if (Object.keys(meds).length > 0) {
+                await syncToCloud();
+                showToast('Código actualizado', 'Horarios sincronizados en la nube', 'success');
+            } else {
+                await pullFromCloud(val);
+                showToast('Sincronizado', 'Horarios cargados', 'success');
+            }
+        };
+    }
+
+    if ($('copyShortcutUrlBtn')) {
+        $('copyShortcutUrlBtn').onclick = async () => {
+            if (syncInput && syncInput.value.trim().length >= 4) {
+                const val = syncInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+                localStorage.setItem('mcSyncCode', val);
+                syncInput.value = val;
+            }
+            await syncToCloud();
+            const url = getShortcutUrl();
+            try {
+                await navigator.clipboard.writeText(url);
+                showToast('Sincronizado ✓', 'Nube actualizada y URL copiada', 'success');
+            } catch {
+                showToast('Sincronizado ✓', 'Horarios subidos a la nube', 'success');
+            }
+        };
+    }
+
     loadConfig();
     render();
+    if (urlSync) {
+        pullFromCloud(urlSync);
+    } else if (Object.keys(meds).length > 0) {
+        syncToCloud();
+    }
 
     Object.values(meds).forEach(m => {
         getMedColor(m.nombre);
@@ -771,13 +1054,51 @@ window.onload = function () {
 
     localStorage.setItem('alarmsToday', JSON.stringify(filtered));
 
-    initializeAlarmSystem();
+    if ($('enablePushBtn')) {
+        $('enablePushBtn').onclick = (e) => {
+            if (e) e.stopPropagation();
+            ensureAudioReady();
+            enableWebPush();
+        };
+    }
+    if ($('testPushBtn')) {
+        $('testPushBtn').onclick = (e) => {
+            if (e) e.stopPropagation();
+            ensureAudioReady();
+            testWebPush();
+        };
+    }
+    checkPushStatus();
 
-    console.log('✅ MediClock Neo mejorado iniciado - Sistema de alarmas activo');
+    const alarmParam = params.get('alarm');
+    if (alarmParam) {
+        try {
+            const parsed = JSON.parse(alarmParam);
+            if (parsed && parsed.meds && parsed.meds.length) {
+                setTimeout(() => openAlarmFromPush(parsed.time, parsed.meds), 300);
+            }
+        } catch { }
+    }
+
+    initializeAlarmSystem();
+    updateClockAndGreeting();
+    setInterval(updateClockAndGreeting, 15000);
+    populateVoiceSelect();
+    if ('speechSynthesis' in window) {
+        speechSynthesis.onvoiceschanged = populateVoiceSelect;
+    }
+    if ($('voiceSelect')) {
+        $('voiceSelect').onchange = saveConfig;
+    }
+
+    console.log('✅ MediClock iniciado - Sistema de alarmas activo');
 };
 
 $('tabNuevo').onclick = () => cambiarPestaña('nuevo');
 $('tabMedicamentos').onclick = () => cambiarPestaña('medicamentos');
+if ($('tabAjustes')) $('tabAjustes').onclick = () => cambiarPestaña('ajustes');
+if ($('quickAddLink')) $('quickAddLink').onclick = () => cambiarPestaña('nuevo');
+if ($('emptyAddBtn')) $('emptyAddBtn').onclick = () => cambiarPestaña('nuevo');
 
 nombre.oninput = function () { this.value = upper(this.value); };
 paciente.oninput = function () { this.value = upper(this.value); };
@@ -844,16 +1165,6 @@ volSlider.oninput = function () {
 
 sonidoOn.onchange = saveConfig;
 vozOn.onchange = saveConfig;
-$('bgModeOn').onchange = () => {
-    saveConfig();
-    if ($('bgModeOn').checked) {
-        startSilentAudio();
-        showToast('🚀 Modo Segundo Plano', 'Protección activada. No cierres la pestaña.', 'success');
-    } else {
-        stopSilentAudio();
-        showToast('⚠️ Modo Normal', 'La app podría dormirse si bloqueas el celular.', 'warning');
-    }
-};
 
 $('addBtn').onclick = () => {
     const n = upper(nombre.value);
@@ -953,22 +1264,22 @@ $('alertTake').onclick = () => {
     showToast('✓ Registrado en historial', 'La toma ha sido registrada correctamente', 'success');
 };
 
-$('testBtn').onclick = () => {
+$('testBtn').onclick = (e) => {
+    if (e) e.stopPropagation();
+    ensureAudioReady();
     const keys = Object.keys(meds);
     if (!keys.length) {
-        alert('Agrega un medicamento primero');
+        showToast('Agrega un medicamento', 'Registra uno primero para probar el aviso', 'warning');
         return;
     }
 
     const testMedicamentos = [];
-    const usuarios = ['ISRAEL', 'MARIA', 'JUAN'];
 
     for (let i = 0; i < Math.min(keys.length, 3); i++) {
         const m = meds[keys[i]];
-        if (m.horas.length) {
-            const usuario = usuarios[i] || m.paciente;
+        if (m.horas && m.horas.length) {
             testMedicamentos.push({
-                paciente: usuario,
+                paciente: m.paciente || 'PACIENTE',
                 nombre: m.nombre,
                 cantidad: m.horas[0].cant,
                 foto: m.foto
@@ -977,7 +1288,7 @@ $('testBtn').onclick = () => {
     }
 
     if (testMedicamentos.length === 0) {
-        alert('Los medicamentos necesitan horarios configurados');
+        showToast('Sin horario', 'El medicamento necesita un horario configurado', 'warning');
         return;
     }
 
@@ -989,33 +1300,18 @@ $('testBtn').onclick = () => {
     showAlert();
 };
 
-$('testSound').onclick = () => {
+$('testSound').onclick = async (e) => {
+    if (e) e.stopPropagation();
     if (!sonidoOn.checked) {
-        alert('Activa el sonido primero');
+        showToast('Sonido apagado', 'Activa "Sonido de alarma" primero', 'warning');
         return;
     }
 
-    console.log('🔊 Probando sonido...');
-
-    const audio = $('audio');
-    if (audio) {
-        audio.src = 'https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3';
-        audio.volume = parseFloat(volSlider.value);
-        audio.loop = false;
-
-        const playPromise = audio.play();
-        if (playPromise !== undefined) {
-            playPromise.then(() => {
-                console.log('✅ Sonido de prueba iniciado');
-            }).catch(error => {
-                console.log('⚠️ Necesita interacción del usuario');
-                const unlock = () => {
-                    audio.play();
-                    document.removeEventListener('click', unlock);
-                };
-                document.addEventListener('click', unlock, { once: true });
-            });
-        }
+    console.log('🎺 Probando fanfarria de trompeta...');
+    try {
+        await playTrumpetFanfare(getConfiguredVolume());
+    } catch (err) {
+        console.error('Error probando sonido:', err);
     }
 };
 
@@ -1025,11 +1321,13 @@ $('testVoice').onclick = () => {
         return;
     }
 
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+        speechSynthesis.cancel();
+    }
     const u = new SpeechSynthesisUtterance(
-        'Prueba de voz. Sistema MediClock Neo activado.'
+        'Hola, soy MediClock. Es momento de tomar tu medicamento.'
     );
-    u.lang = 'es-ES';
-    u.volume = parseFloat(volSlider.value);
+    applyNaturalVoiceSettings(u);
     speechSynthesis.speak(u);
 };
 
@@ -1103,12 +1401,13 @@ $('saveEditTime').onclick = () => {
     m.horas[idx].cant = parseFloat(newCant);
     m.horas.sort((a, b) => a.h.localeCompare(b.h));
 
+    const oldHora = editingTimeData.oldHora;
     save();
     render();
     editTimeModal.classList.remove('open');
     editingTimeData = null;
 
-    showToast('✅ Horario actualizado', `${editingTimeData.oldHora} → ${newHora}`, 'success');
+    showToast('✅ Horario actualizado', `${oldHora} → ${newHora}`, 'success');
 };
 
 $('deleteTime').onclick = () => {
@@ -1119,13 +1418,14 @@ $('deleteTime').onclick = () => {
         const idx = m.horas.findIndex(x => x.h === editingTimeData.oldHora);
 
         if (idx !== -1) {
+            const oldHora = editingTimeData.oldHora;
             m.horas.splice(idx, 1);
             save();
             render();
             editTimeModal.classList.remove('open');
             editingTimeData = null;
 
-            showToast('✅ Horario eliminado', `Hora ${editingTimeData.oldHora} eliminada`, 'success');
+            showToast('✅ Horario eliminado', `Hora ${oldHora} eliminada`, 'success');
         }
     }
 };
@@ -1165,6 +1465,8 @@ if ('serviceWorker' in navigator) {
                 stopAlarm();
                 showToast('✓ Toma registrada', 'Desde notificación', 'success');
             }
+        } else if (event.data && event.data.type === 'OPEN_ALARM_FROM_PUSH') {
+            openAlarmFromPush(event.data.time, event.data.meds);
         } else if (event.data && event.data.type === 'CHECK_ALARMS') {
             checkAlarms();
         }
@@ -1187,3 +1489,98 @@ window.onbeforeunload = () => {
     if (checkInterval) clearInterval(checkInterval);
     stopAlarm();
 };
+
+function updateClockAndGreeting() {
+    const now = new Date();
+    const h = now.getHours();
+    const m = now.getMinutes().toString().padStart(2, '0');
+    const hh = h.toString().padStart(2, '0');
+
+    const clockEl = $('liveClock');
+    if (clockEl) clockEl.textContent = `${hh}:${m}`;
+
+    const greetingEl = $('headerGreeting');
+    if (greetingEl) {
+        greetingEl.textContent = h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
+    }
+
+    const dateEl = $('headerDate');
+    if (dateEl) {
+        dateEl.textContent = now.toLocaleDateString('es-ES', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long'
+        });
+    }
+}
+
+function updateNextDoseCard() {
+    const timeEl = $('nextDoseTime');
+    const nameEl = $('nextDoseName');
+    const subEl = $('nextDoseSub');
+    if (!timeEl || !nameEl || !subEl) return;
+
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const allDoses = [];
+
+    Object.values(meds).forEach(med => {
+        (med.horas || []).forEach(slot => {
+            const [sh, sm] = slot.h.split(':').map(Number);
+            const slotMinutes = sh * 60 + sm;
+            allDoses.push({
+                hora: slot.h,
+                cant: slot.cant,
+                nombre: med.nombre,
+                paciente: med.paciente,
+                diff: slotMinutes >= nowMinutes ? slotMinutes - nowMinutes : (1440 - nowMinutes) + slotMinutes,
+                isTomorrow: slotMinutes < nowMinutes
+            });
+        });
+    });
+
+    if (!allDoses.length) {
+        timeEl.textContent = '--:--';
+        nameEl.textContent = 'Sin tomas programadas';
+        subEl.textContent = 'Toca "Agregar" abajo para registrar tu primera medicina';
+        return;
+    }
+
+    allDoses.sort((a, b) => a.diff - b.diff);
+    const next = allDoses[0];
+    timeEl.textContent = next.hora;
+    nameEl.textContent = upper(next.nombre);
+    const unidad = next.cant === 1 ? 'pastilla' : 'pastillas';
+    subEl.textContent = `${upper(next.paciente)} · ${next.cant} ${unidad}${next.isTomorrow ? ' (mañana)' : ''}`;
+}
+
+const shareShortcutBtn = document.getElementById('shareShortcutBtn');
+if (shareShortcutBtn) {
+    shareShortcutBtn.addEventListener('click', () => {
+        syncToCloud();
+        const code = getSyncCode();
+        const appLink = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(code)}`;
+        const currentMeds = JSON.parse(localStorage.getItem('medsMC2') || '{}');
+        const entries = Object.values(currentMeds);
+        let lines = [];
+        lines.push('💊 *MediClock — Tus horarios de medicación*');
+        lines.push('');
+        lines.push('1️⃣ *Instala MediClock en tu iPhone:*');
+        lines.push('Abre este enlace en Safari, toca *Compartir* (cuadrado con flecha) y elige *"Añadir a pantalla de inicio"*:');
+        lines.push(appLink);
+        lines.push('');
+
+        if (entries.length > 0) {
+            lines.push('2️⃣ *Tus horarios programados:*');
+            entries.forEach(med => {
+                (med.horas || []).forEach(slot => {
+                    const cant = slot.cant || 1;
+                    lines.push(`⏰ *${slot.h}* — ${med.nombre} (${cant} ${cant == 1 ? 'pastilla' : 'pastillas'})`);
+                });
+            });
+        }
+
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+        window.open(waUrl, '_blank');
+    });
+}

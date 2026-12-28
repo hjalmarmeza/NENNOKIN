@@ -1,11 +1,11 @@
 {
-  "name": "MediClock Neo",
+  "name": "MediClock",
   "short_name": "MediClock",
-  "description": "Sistema inteligente de medicación",
+  "description": "Control claro y puntual de tus medicamentos",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#050508",
-  "theme_color": "#00f5ff",
+  "background_color": "#F7F5F0",
+  "theme_color": "#112A24",
   "icons": [
     {
       "src": "https://cdn-icons-png.flaticon.com/512/1237/1237460.png",
