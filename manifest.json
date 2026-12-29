@@ -1,12 +1,17 @@
 {
-  "name": "MediClock",
-  "short_name": "MediClock",
-  "description": "Control claro y puntual de tus medicamentos",
+  "name": "NENNO KIN",
+  "short_name": "NENNO KIN",
+  "description": "NENNO KIN · Tu compañero inteligente de hogar y MediClock",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F7F5F0",
   "theme_color": "#112A24",
   "icons": [
+    {
+      "src": "./assets/neno-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
     {
       "src": "https://cdn-icons-png.flaticon.com/512/1237/1237460.png",
       "sizes": "512x512",

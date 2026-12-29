@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8" />
-    <title>MediClock</title>
+    <title>NENNO KIN · Tu compañero inteligente</title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,7 +16,7 @@
         rel="stylesheet">
 
     <script src="js/sw-register.js"></script>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=20261229f">
 </head>
 
 <body>
@@ -27,21 +27,148 @@
                 <span class="header-date" id="headerDate">Hoy</span>
                 <div class="live-pill">
                     <span class="live-dot"></span>
-                    <span>Activo</span>
+                    <span>Ecosistema activo</span>
                 </div>
             </div>
             <div class="header-brand">
-                <h1 class="greeting" id="headerGreeting">MediClock</h1>
-                <p class="tagline">Control claro y puntual de tus tomas</p>
+                <div class="brand-lockup">
+                    <div class="brand-mark" aria-hidden="true">
+                        <svg width="36" height="36" viewBox="0 0 120 120" fill="none">
+                            <rect x="6" y="6" width="108" height="108" rx="30" fill="#112A24"/>
+                            <rect x="33" y="40" width="16" height="22" rx="8" fill="#D9F99D"/>
+                            <circle cx="38.5" cy="46.5" r="3" fill="#FAF8F5"/>
+                            <path d="M70 51C73 45 83 45 86 51" stroke="#D9F99D" stroke-width="7" stroke-linecap="round"/>
+                            <path d="M44 74C51 83 69 83 76 74" stroke="#D9F99D" stroke-width="7" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="greeting" id="headerGreeting">NENNO KIN</h1>
+                        <p class="tagline">Tu compañero inteligente</p>
+                    </div>
+                </div>
             </div>
         </header>
 
-        <!-- TAB 1: HOY (Vista Principal) -->
-        <main class="tab-content active" id="tabContentMedicamentos">
-            <!-- Hero Bento Card: Próxima Toma -->
+        <!-- TAB 1: INICIO / ECOSISTEMA (Vista Principal) -->
+        <main class="tab-content active" id="tabContentDispositivo">
+            <!-- Simulador interactivo de la pantalla Waveshare 1.83" -->
+            <section class="device-showcase">
+                <div class="device-bezel theme-dia" id="deviceScreen" title="Toca la pantalla para interactuar">
+                    <div class="device-status-bar">
+                        <span class="device-date-top" id="deviceDateSub">---</span>
+                        <span class="device-weather-top" id="deviceWeatherChip">🌤️ --°C</span>
+                    </div>
+
+                    <!-- Centro limpio: Hora gigante protagonista -->
+                    <div class="device-center-stage">
+                        <div class="device-clock-only" id="deviceClockView">
+                            <div class="device-big-time" id="deviceBigTime">--:--</div>
+                        </div>
+
+                        <!-- Overlay animado de Gestos Premium (aparece automáticamente cada 30 min y desaparece) -->
+                        <div class="device-face-overlay" id="deviceFaceOverlay" aria-hidden="true">
+                            <div class="face-eyes">
+                                <span class="face-eye face-eye-left"></span>
+                                <span class="face-eye face-eye-right"></span>
+                            </div>
+                            <div class="face-mouth"></div>
+                            <div class="face-zzz">Zzz</div>
+                        </div>
+
+                        <!-- Overlay de Mensaje Familiar en vivo -->
+                        <div class="device-msg-overlay" id="deviceMsgOverlay" aria-hidden="true">
+                            <div class="device-msg-badge">💌 Mensaje</div>
+                            <div class="device-msg-text" id="deviceMsgText"></div>
+                            <div class="device-msg-actions">
+                                <button class="device-msg-speak" id="deviceMsgSpeakBtn" type="button">🔊 Escuchar</button>
+                                <button class="device-msg-ok" id="deviceMsgOkBtn" type="button">✓ Leído</button>
+                            </div>
+                        </div>
+
+                        <!-- Overlay de Aviso MediClock en la pantalla de 1.83" (soporta 1 o varias medicinas paginadas) -->
+                        <div class="device-med-overlay" id="deviceMedOverlay" aria-hidden="true">
+                            <div class="device-med-top">
+                                <span id="deviceMedPager">1 de 1</span>
+                                <span id="deviceMedTime">08:00</span>
+                            </div>
+                            <div class="device-med-name" id="deviceMedName">LOSARTÁN</div>
+                            <div class="device-med-qty" id="deviceMedQty">1 pastilla</div>
+                            <button class="device-med-btn" id="deviceMedConfirmBtn" type="button">✓ Ya la tomé</button>
+                        </div>
+                    </div>
+
+                    <div class="device-footer-bar" id="deviceFooterBar" title="Toca para previsualizar cómo avisa el reloj">
+                        <span class="device-next-med" id="deviceNextMed">Sin tomas pendientes</span>
+                    </div>
+                </div>
+
+                <!-- Acciones rápidas sobre el dispositivo -->
+                <div class="device-quick-controls">
+                    <button class="chip-btn" id="summaryBtn" type="button">☀️ Resumen</button>
+                    <button class="chip-btn" id="flashlightBtn" type="button">🔦 Linterna</button>
+                    <button class="chip-btn chip-btn-sos" id="sosTestBtn" type="button">🚨 SOS</button>
+                </div>
+            </section>
+
+            <!-- Selector rápido de Carátula -->
+            <section class="card eco-card">
+                <div class="eco-card-head">
+                    <span class="eco-label">Carátula del dispositivo</span>
+                </div>
+                <select id="deviceThemeSelect" class="form-input">
+                    <option value="dia">🌿 Día</option>
+                    <option value="nocturno">🌙 Nocturno</option>
+                </select>
+                <div class="accent-row">
+                    <span class="eco-label">Color de reloj y texto</span>
+                    <div class="accent-swatches" id="accentSwatches">
+                        <button class="swatch-btn active" data-accent="auto" title="Automático" style="background: linear-gradient(135deg, #171717 50%, #93C5FD 50%);" type="button"></button>
+                        <button class="swatch-btn" data-accent="#112A24" title="Bosque" style="background: #112A24;" type="button"></button>
+                        <button class="swatch-btn" data-accent="#D9F99D" title="Lima" style="background: #D9F99D;" type="button"></button>
+                        <button class="swatch-btn" data-accent="#60A5FA" title="Azul" style="background: #60A5FA;" type="button"></button>
+                        <button class="swatch-btn" data-accent="#FBBF24" title="Ámbar" style="background: #FBBF24;" type="button"></button>
+                        <button class="swatch-btn" data-accent="#FB7185" title="Coral" style="background: #FB7185;" type="button"></button>
+                        <button class="swatch-btn" data-accent="#FFFFFF" title="Blanco" style="background: #FFFFFF; border-color: #CBD5E1;" type="button"></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Versículo del día -->
+            <section class="card eco-card">
+                <div class="eco-card-head">
+                    <span class="eco-label">Versículo del día</span>
+                    <button class="text-action" id="readVerseBtn" type="button">🗣️ Escuchar</button>
+                </div>
+                <p class="verse-text" id="dailyVerseText">Cargando versículo del día...</p>
+            </section>
+
+            <!-- Enviar mensaje de cariño al reloj -->
+            <section class="card eco-card">
+                <div class="eco-card-head">
+                    <span class="eco-label">Mensaje familiar al reloj</span>
+                    <span class="eco-label" id="msgCharCount">0 / 40</span>
+                </div>
+                <div class="sync-code-wrap">
+                    <input type="text" id="familyMsgInput" class="form-input sync-input" placeholder="Ej: Buenos días Mamá ❤️" maxlength="40" autocomplete="off">
+                    <button class="btn btn-primary sync-copy-btn" id="sendFamilyMsgBtn" type="button">Enviar</button>
+                </div>
+            </section>
+
+            <!-- Acceso directo a la app MediClock -->
+            <section class="card eco-card eco-mediclock-link" id="openMediclockCard">
+                <div>
+                    <div class="eco-label">App integrada · Salud</div>
+                    <div class="eco-link-title" id="ecoNextDoseSummary">MediClock · Abrir agenda de tomas</div>
+                </div>
+                <span class="eco-arrow">→</span>
+            </section>
+        </main>
+
+        <!-- TAB 2: MEDICLOCK (App de Medicación) -->
+        <section class="tab-content" id="tabContentMedicamentos">
             <section class="next-dose-card" id="nextDoseCard">
                 <div class="next-dose-top">
-                    <span class="next-dose-label">PRÓXIMA TOMA</span>
+                    <span class="next-dose-label">MEDICLOCK · PRÓXIMA TOMA</span>
                     <span class="live-clock" id="liveClock">--:--</span>
                 </div>
                 <div class="next-dose-body" id="nextDoseBody">
@@ -63,7 +190,6 @@
                 </div>
             </section>
 
-            <!-- Medication List -->
             <section class="section-block">
                 <div class="section-header">
                     <h2 class="section-title">Tus medicamentos</h2>
@@ -77,18 +203,21 @@
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
                     </div>
                     <h3 class="empty-title">Tu agenda está vacía</h3>
-                    <p class="empty-text">Registra tu primer medicamento para activar los recordatorios y el atajo de iPhone.</p>
+                    <p class="empty-text">Registra tu primer medicamento para activar los recordatorios y el dispositivo.</p>
                     <button class="btn btn-primary" id="emptyAddBtn" style="margin-top: 1rem;">Agregar medicamento</button>
                 </div>
             </section>
-        </main>
+        </section>
 
-        <!-- TAB 2: AGREGAR MEDICAMENTO -->
+        <!-- TAB 3: AGREGAR MEDICAMENTO (se abre desde MediClock) -->
         <section class="tab-content" id="tabContentNuevo">
             <div class="card">
-                <div class="card-header">
-                    <h2 class="card-title">Nueva medicación</h2>
-                    <p class="card-subtitle">Se programará en tus avisos diarios</p>
+                <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                    <div>
+                        <h2 class="card-title">Nueva medicación</h2>
+                        <p class="card-subtitle">Se sincronizará con el reloj y tus avisos</p>
+                    </div>
+                    <button class="text-action" id="backToMediclockBtn" type="button">← Volver</button>
                 </div>
 
                 <div class="form-group">
@@ -131,13 +260,13 @@
             </div>
         </section>
 
-        <!-- TAB 3: AJUSTES -->
+        <!-- TAB 4: AJUSTES -->
         <section class="tab-content" id="tabContentAjustes">
             <div class="card">
                 <div class="card-header" id="settingsToggle" style="cursor: pointer; border-bottom: none; padding-bottom: 0; margin-bottom: 0.75rem;">
                     <div>
-                        <h2 class="card-title">Sonido y voz</h2>
-                        <p class="card-subtitle">Configura cómo avisa MediClock</p>
+                        <h2 class="card-title">Ajustes y conexión</h2>
+                        <p class="card-subtitle">Sonido, voz, alertas Push y código familiar</p>
                     </div>
                     <span class="settings-arrow open" id="settingsArrow" style="display: none;">▼</span>
                 </div>
@@ -160,11 +289,12 @@
                     </div>
 
                     <div class="voice-row">
-                        <label class="form-label" for="voiceSelect" style="margin-bottom: 0.35rem;">Voz del recordatorio</label>
-                        <select id="voiceSelect" class="form-input">
-                            <option value="">Automática (mejor disponible)</option>
-                        </select>
-                        <small class="switch-hint" style="margin-top: 0.35rem;">En iPhone puedes descargar voces "Mejorada / Siri" en Ajustes → Accesibilidad → Contenido leído → Voces.</small>
+                        <span class="form-label" style="margin-bottom: 0.35rem;">Voz del recordatorio</span>
+                        <div class="voice-fixed-pill">
+                            <span class="voice-fixed-badge">🎙️ Voz oficial</span>
+                            <span class="voice-fixed-name">Voz de NENNO</span>
+                        </div>
+                        <small class="switch-hint" style="margin-top: 0.35rem;">Voz oficial de NENNO KIN en tu dispositivo y servidor (con respaldo automático del navegador sin conexión).</small>
                     </div>
 
                     <div class="volume-row">
@@ -175,10 +305,7 @@
                         <input type="range" class="volume-slider" id="volSlider" min="0" max="1" step="0.1" value="0.7">
                     </div>
 
-                    <div class="btn-group" style="margin-top: 1.1rem;">
-                        <button class="btn btn-secondary" id="testSound">🔔 Probar sonido</button>
-                        <button class="btn btn-secondary" id="testVoice">🗣️ Probar voz</button>
-                    </div>
+                    <button class="btn btn-secondary btn-full" id="testSound" type="button" style="margin-top: 1.1rem;">🔔 Probar sonido</button>
 
                     <div class="sync-row">
                         <label class="form-label" style="margin-bottom: 0.35rem;">Avisos con pantalla bloqueada (iPhone)</label>
@@ -188,11 +315,11 @@
                         <button class="btn btn-secondary btn-full" id="testPushBtn" type="button" style="margin-top: 0.55rem;">
                             <span>📨 Enviar notificación de prueba</span>
                         </button>
-                        <small class="switch-hint" id="pushStatus" style="margin-top: 0.4rem;">Instala MediClock en pantalla de inicio y activa los avisos aquí.</small>
+                        <small class="switch-hint" id="pushStatus" style="margin-top: 0.4rem;"></small>
                     </div>
 
                     <div class="sync-row">
-                        <label class="form-label" for="syncCodeInput" style="margin-bottom: 0.35rem;">Código familiar (para compartir agenda)</label>
+                        <label class="form-label" for="syncCodeInput" style="margin-bottom: 0.35rem;">Código familiar (conecta tu reloj y móvil)</label>
                         <div class="sync-code-wrap">
                             <input type="text" id="syncCodeInput" class="form-input sync-input" placeholder="mama-2026" autocomplete="off">
                             <button class="btn btn-secondary sync-copy-btn" id="copyShortcutUrlBtn" type="button">Sincronizar</button>
@@ -206,20 +333,25 @@
                             <span>Compartir horarios por WhatsApp</span>
                         </button>
                     </div>
+
+                    <div class="legal-footer-link">
+                        <a href="./terminos.html" class="text-action">📜 Términos, Condiciones y Exención Legal</a>
+                        <small class="switch-hint" id="consentStatusText" style="margin-top: 0.35rem;"></small>
+                    </div>
                 </div>
             </div>
         </section>
     </div>
 
-    <!-- Floating iOS Bottom Dock -->
+    <!-- Floating iOS Bottom Dock (3 módulos principales) -->
     <nav class="bottom-dock" aria-label="Navegación principal">
-        <button class="tab active" id="tabMedicamentos" data-tab="medicamentos">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span>Hoy</span>
+        <button class="tab active" id="tabDispositivo" data-tab="dispositivo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Inicio</span>
         </button>
-        <button class="tab" id="tabNuevo" data-tab="nuevo">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-            <span>Agregar</span>
+        <button class="tab" id="tabMedicamentos" data-tab="medicamentos">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+            <span>MediClock</span>
         </button>
         <button class="tab" id="tabAjustes" data-tab="ajustes">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -356,9 +488,33 @@
         </div>
     </div>
 
+    <!-- Modal de Términos y Condiciones (aceptación verificable) -->
+    <div class="modal-bg" id="consentModal" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+        <div class="modal consent-modal">
+            <div class="modal-header">
+                <div class="consent-badge">NENNO KIN · MARCO LEGAL</div>
+                <h2 class="modal-title" id="consentTitle">Antes de empezar</h2>
+                <p class="modal-subtitle">Confirma las condiciones de uso de NENNO KIN y MediClock</p>
+            </div>
+            <div class="modal-body">
+                <div class="consent-summary-box">
+                    <p><strong>NENNO KIN es un apoyo informativo doméstico</strong> y no sustituye atención médica, diagnóstico ni emergencias (112/911).</p>
+                    <p>Las alertas y avisos dependen de tu conexión Wi-Fi, suministro eléctrico y permisos del dispositivo.</p>
+                </div>
+                <label class="consent-check-label" for="consentCheckbox">
+                    <input type="checkbox" id="consentCheckbox">
+                    <span>He leído y acepto los <a href="./terminos.html" target="_blank" rel="noopener">Términos, Condiciones y Exención Legal de NENNO KIN</a> (v. 2026-12).</span>
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary btn-full" id="acceptConsentBtn" type="button" disabled>Aceptar y continuar</button>
+            </div>
+        </div>
+    </div>
+
     <audio id="audio" preload="auto" loop></audio>
 
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=20261229f"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
