@@ -859,21 +859,31 @@ async function syncToCloud() {
         });
         if (res.ok) {
             setSyncStatus(`En la nube (${count} ${count === 1 ? 'medicina' : 'medicinas'}) · Código: ${code}`);
-        } else {
-            setSyncStatus(`No se pudo sincronizar (HTTP ${res.status})`);
+            return true;
         }
+        if (res.status === 403) {
+            setSyncStatus('Código no registrado. Usa el código único de tu caja.');
+            return false;
+        }
+        setSyncStatus(`No se pudo sincronizar (HTTP ${res.status})`);
+        return false;
     } catch (e) {
         console.warn('Sync offline (se mantiene local):', e);
         setSyncStatus('Sin conexión a la nube (guardado solo en este navegador)');
+        return false;
     }
 }
 
 async function pullFromCloud(codeOverride) {
-    const code = (codeOverride || getSyncCode()).trim();
-    if (!code) return;
+    const code = (codeOverride || getSyncCode()).trim().toLowerCase();
+    if (!code) return false;
     try {
         const res = await fetch(`${SYNC_API}/api/sync/${encodeURIComponent(code)}`);
-        if (!res.ok) return;
+        if (res.status === 403) {
+            setSyncStatus('Código no registrado. Usa el código único de tu caja.');
+            return false;
+        }
+        if (!res.ok) return false;
         const data = await res.json();
         if (data && data.meds && Object.keys(data.meds).length > 0) {
             const merged = {};
@@ -887,8 +897,10 @@ async function pullFromCloud(codeOverride) {
             localStorage.setItem('medsMC2', JSON.stringify(meds));
             render();
         }
+        return true;
     } catch (e) {
         console.warn('No se pudo cargar desde la nube:', e);
+        return false;
     }
 }
 
@@ -1061,9 +1073,12 @@ async function enableWebPush() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(sub.toJSON())
         });
-        if (!subRes.ok) throw new Error('Error guardando suscripción');
+        const subJson = subRes.ok ? await subRes.json() : {};
+        if (!subRes.ok) throw new Error(subJson.error || 'Error guardando suscripción');
 
-        setPushStatus(`Avisos Push activados · Código: ${code}`);
+        const devCount = subJson.count || 1;
+        const devLimit = subJson.limit || 5;
+        setPushStatus(`Avisos activos · ${devCount}/${devLimit} móviles conectados · Código: ${code}`);
         if ($('enablePushBtn')) $('enablePushBtn').innerHTML = `${UI_SVG.check}<span>Avisos activados</span>`;
         showToast('Avisos activados', 'Ya llegarán aunque el celular esté bloqueado', 'success');
         return true;
@@ -1126,41 +1141,36 @@ window.onload = function () {
     const syncInput = $('syncCodeInput');
     if (syncInput) {
         syncInput.value = getSyncCode();
-        syncInput.onchange = async () => {
-            const val = syncInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+        const applySyncCode = async (rawVal) => {
+            const val = rawVal.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
             if (val.length < 4) {
                 showToast('Código muy corto', 'Usa al menos 4 letras o números', 'warning');
                 syncInput.value = getSyncCode();
                 return;
             }
+            try {
+                const checkRes = await fetch(`${SYNC_API}/api/device/${encodeURIComponent(val)}`);
+                if (checkRes.status === 403) {
+                    showToast('Código no válido', 'Verifica el código único incluido con tu NENNO KIN', 'warning');
+                    setSyncStatus('Código no registrado. Verifica el código de tu caja.');
+                    syncInput.value = getSyncCode();
+                    return;
+                }
+            } catch { }
             localStorage.setItem('mcSyncCode', val);
             syncInput.value = val;
             if (Object.keys(meds).length > 0) {
                 await syncToCloud();
-                showToast('Código actualizado', 'Horarios sincronizados en la nube', 'success');
             } else {
                 await pullFromCloud(val);
-                showToast('Sincronizado', 'Horarios cargados', 'success');
-            }
-        };
-    }
-
-    if ($('copyShortcutUrlBtn')) {
-        $('copyShortcutUrlBtn').onclick = async () => {
-            if (syncInput && syncInput.value.trim().length >= 4) {
-                const val = syncInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
-                localStorage.setItem('mcSyncCode', val);
-                syncInput.value = val;
-            }
-            const code = getSyncCode();
-            if (Object.keys(meds).length > 0) {
-                await syncToCloud();
-            } else {
-                await pullFromCloud(code);
             }
             await loadEcosystemState();
-            showToast('Sincronizado', `Conectado con tu NENNO KIN (${code})`, 'success');
+            showToast('Sincronizado', `Conectado con tu NENNO KIN (${val})`, 'success');
         };
+        syncInput.onchange = () => applySyncCode(syncInput.value);
+        if ($('copyShortcutUrlBtn')) {
+            $('copyShortcutUrlBtn').onclick = () => applySyncCode(syncInput.value);
+        }
     }
 
     loadConfig();

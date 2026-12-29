@@ -6,6 +6,7 @@ import logging
 import os
 import platform
 import re
+import secrets
 import sqlite3
 import subprocess
 import time
@@ -40,7 +41,11 @@ MODEL_PATH = Path(os.getenv("NENO_MODEL_PATH", BASE_DIR / "models" / "es_ES-shar
 VERSES_PATH = Path(os.getenv("NENO_VERSES_PATH", BASE_DIR / "verses_365_rvc.json"))
 DB_PATH = DATA_DIR / "neno.db"
 VAPID_PATH = DATA_DIR / "vapid.json"
+ADMIN_TOKEN_PATH = DATA_DIR / "admin_token.txt"
 MAX_CACHE_FILES = int(os.getenv("NENO_MAX_CACHE_FILES", "500"))
+MAX_PUSH_PER_CODE = int(os.getenv("NENO_MAX_PUSH_PER_CODE", "5"))
+ENFORCE_DEVICE_REGISTRY = os.getenv("NENO_REQUIRE_REGISTERED", "true").lower() == "true"
+CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"
 VAPID_SUBJECT = os.getenv("NENO_VAPID_SUBJECT", "https://hjalmarmeza.github.io")
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -147,20 +152,128 @@ def init_db() -> None:
                 endpoint TEXT PRIMARY KEY,
                 code TEXT NOT NULL,
                 p256dh TEXT NOT NULL,
-                auth TEXT NOT NULL
+                auth TEXT NOT NULL,
+                created_at REAL
             )"""
         )
+        try:
+            conn.execute("ALTER TABLE push_subscriptions ADD COLUMN created_at REAL")
+        except sqlite3.OperationalError:
+            pass
         conn.execute(
             """CREATE TABLE IF NOT EXISTS sent_log (
                 sent_key TEXT PRIMARY KEY,
                 expires_at REAL NOT NULL
             )"""
         )
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS registered_devices (
+                code TEXT PRIMARY KEY,
+                serial_no TEXT NOT NULL,
+                batch TEXT NOT NULL DEFAULT 'LOTE-01',
+                status TEXT NOT NULL DEFAULT 'active',
+                created_at TEXT NOT NULL,
+                activated_at TEXT,
+                notes TEXT
+            )"""
+        )
+        now_iso = datetime.now(timezone.utc).isoformat()
+        conn.execute(
+            """INSERT OR IGNORE INTO registered_devices (code, serial_no, batch, status, created_at, notes)
+               VALUES (?, ?, ?, 'active', ?, ?)""",
+            ("mama-2026", "NK-DEMO-000", "DEMO", now_iso, "Unidad demo / pruebas"),
+        )
+        lote_count = conn.execute(
+            "SELECT COUNT(*) FROM registered_devices WHERE batch = 'LOTE-01'"
+        ).fetchone()[0]
+        if lote_count == 0:
+            generate_device_batch_conn(conn, count=100, batch="LOTE-01", start_seq=1)
         conn.commit()
 
 
 def is_valid_code(code: str) -> bool:
     return bool(re.fullmatch(r"[a-zA-Z0-9_-]{4,40}", code or ""))
+
+
+def normalize_code(code: str) -> str:
+    return (code or "").strip().lower()
+
+
+def load_or_create_admin_token() -> str:
+    env_tok = (os.getenv("NENO_ADMIN_TOKEN") or "").strip()
+    if env_tok:
+        return env_tok
+    if ADMIN_TOKEN_PATH.exists():
+        tok = ADMIN_TOKEN_PATH.read_text(encoding="utf-8").strip()
+        if tok:
+            return tok
+    tok = secrets.token_urlsafe(32)
+    ADMIN_TOKEN_PATH.write_text(tok, encoding="utf-8")
+    try:
+        os.chmod(ADMIN_TOKEN_PATH, 0o600)
+    except OSError:
+        pass
+    return tok
+
+
+def generate_device_batch_conn(
+    conn: sqlite3.Connection, count: int = 100, batch: str = "LOTE-01", start_seq: Optional[int] = None
+) -> List[dict]:
+    if start_seq is None:
+        existing_in_batch = conn.execute(
+            "SELECT COUNT(*) FROM registered_devices WHERE batch = ?", (batch,)
+        ).fetchone()[0]
+        start_seq = existing_in_batch + 1
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    created = []
+    batch_tag = re.sub(r"[^A-Z0-9]", "", batch.upper())[-4:] or "LOTE"
+    for i in range(count):
+        seq = start_seq + i
+        while True:
+            p1 = "".join(secrets.choice(CODE_ALPHABET) for _ in range(4))
+            p2 = "".join(secrets.choice(CODE_ALPHABET) for _ in range(4))
+            code = f"nk-{p1}-{p2}"
+            exists = conn.execute("SELECT 1 FROM registered_devices WHERE code = ?", (code,)).fetchone()
+            if not exists:
+                break
+        serial_no = f"NK-{batch_tag}-{seq:03d}"
+        conn.execute(
+            """INSERT INTO registered_devices (code, serial_no, batch, status, created_at)
+               VALUES (?, ?, ?, 'active', ?)""",
+            (code, serial_no, batch, now_iso),
+        )
+        created.append({"serialNo": serial_no, "code": code, "batch": batch, "status": "active", "createdAt": now_iso})
+    return created
+
+
+def require_authorized_device(code: str, mark_activated: bool = False) -> tuple[str, Optional[JSONResponse]]:
+    norm = normalize_code(code)
+    if not is_valid_code(norm):
+        return norm, JSONResponse({"error": "Código inválido"}, status_code=400)
+    if not ENFORCE_DEVICE_REGISTRY:
+        return norm, None
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT status, activated_at FROM registered_devices WHERE code = ?", (norm,)
+        ).fetchone()
+        if not row:
+            return norm, JSONResponse(
+                {"error": "Código no registrado. Verifica el código único incluido con tu NENNO KIN."},
+                status_code=403,
+            )
+        if row["status"] != "active":
+            return norm, JSONResponse(
+                {"error": "Este dispositivo está desactivado."},
+                status_code=403,
+            )
+        if mark_activated and not row["activated_at"]:
+            conn.execute(
+                "UPDATE registered_devices SET activated_at = ? WHERE code = ?",
+                (datetime.now(timezone.utc).isoformat(), norm),
+            )
+            conn.commit()
+    return norm, None
 
 
 # ---------------------------------------------------------------------------
@@ -862,10 +975,14 @@ async def render_blocks(blocks: List[BlockItem]) -> Path:
 # ---------------------------------------------------------------------------
 # App Lifecycle & Routes
 # ---------------------------------------------------------------------------
+admin_token_value: str = ""
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    global voice_model, verses_list, vapid_keys, push_task
+    global voice_model, verses_list, vapid_keys, push_task, admin_token_value
     init_db()
+    admin_token_value = load_or_create_admin_token()
     vapid_keys = load_or_create_vapid()
 
     if VERSES_PATH.exists():
@@ -933,8 +1050,9 @@ async def get_vapid_public_key():
 
 @app.get("/api/consent/{code}")
 async def get_consent(code: str):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code)
+    if err:
+        return err
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM consents WHERE code = ?", (code,)).fetchone()
     if not row:
@@ -950,8 +1068,9 @@ async def get_consent(code: str):
 
 @app.post("/api/consent/{code}")
 async def post_consent(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     body = await request.json() if (await request.body()) else {}
     accepted = bool(body.get("accepted"))
     version = str(body.get("version") or "2026-12")[:20]
@@ -977,8 +1096,9 @@ async def post_consent(code: str, request: Request):
 
 @app.get("/api/sync/{code}")
 async def get_sync(code: str):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code)
+    if err:
+        return err
     with get_conn() as conn:
         row = conn.execute("SELECT meds_json, tz, updated_at FROM sync_records WHERE code = ?", (code,)).fetchone()
     if not row:
@@ -989,8 +1109,9 @@ async def get_sync(code: str):
 @app.put("/api/sync/{code}")
 @app.post("/api/sync/{code}")
 async def put_sync(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     payload = await request.json()
     meds_input = payload.get("meds") if isinstance(payload.get("meds"), dict) else {}
     clean_meds: Dict[str, Any] = {}
@@ -1022,8 +1143,9 @@ async def put_sync(code: str, request: Request):
 
 @app.get("/api/ahora/{code}", response_class=PlainTextResponse)
 async def get_ahora(code: str):
-    if not is_valid_code(code):
-        return PlainTextResponse("Código inválido", status_code=400)
+    code, err = require_authorized_device(code)
+    if err:
+        return PlainTextResponse("Código no registrado", status_code=err.status_code)
     with get_conn() as conn:
         row = conn.execute("SELECT meds_json, tz FROM sync_records WHERE code = ?", (code,)).fetchone()
     if not row:
@@ -1039,8 +1161,9 @@ async def get_ahora(code: str):
 
 @app.post("/api/device/{code}/confirm")
 async def confirm_dose(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     body = await request.json() if (await request.body()) else {}
     clock = get_local_clock(body.get("tz") or "Europe/Madrid")
     dose_time = str(body.get("time") or clock["hhmm"])[:10]
@@ -1061,8 +1184,9 @@ async def confirm_dose(code: str, request: Request):
 
 @app.post("/api/device/{code}/activity")
 async def record_activity(code: str):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     now_ts = time.time()
     with get_conn() as conn:
         conn.execute(
@@ -1076,8 +1200,9 @@ async def record_activity(code: str):
 
 @app.post("/api/device/{code}/callme")
 async def trigger_callme(code: str):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     now_ts = time.time()
     with get_conn() as conn:
         conn.execute(
@@ -1102,8 +1227,9 @@ async def trigger_callme(code: str):
 
 @app.post("/api/safety/{code}")
 async def save_safety_settings(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     body = await request.json()
     with get_conn() as conn:
         existing = conn.execute(
@@ -1135,15 +1261,17 @@ async def save_safety_settings(code: str, request: Request):
 
 @app.get("/api/dates/{code}")
 async def list_dates(code: str):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code)
+    if err:
+        return err
     return {"dates": get_special_dates_for_code(code)}
 
 
 @app.post("/api/dates/{code}")
 async def create_date(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     body = await request.json()
     title = str(body.get("title") or "").strip()[:50]
     mmdd = str(body.get("mmdd") or "").strip()
@@ -1166,8 +1294,9 @@ async def create_date(code: str, request: Request):
 
 @app.delete("/api/dates/{code}/{date_id}")
 async def delete_date(code: str, date_id: str):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code)
+    if err:
+        return err
     with get_conn() as conn:
         conn.execute("DELETE FROM special_dates WHERE code = ? AND id = ?", (code, date_id))
         conn.commit()
@@ -1176,8 +1305,9 @@ async def delete_date(code: str, date_id: str):
 
 @app.post("/api/device/{code}/sos")
 async def trigger_sos(code: str):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     who = get_owner_name(code)
     sos_body = f"Botón SOS activado por {who}. Llama de inmediato." if who else "Botón SOS activado. Por favor, llama de inmediato."
     res = await push_to_code(
@@ -1201,8 +1331,9 @@ async def get_device_state(
     lon: Optional[float] = Query(default=None),
     date_override: Optional[str] = Query(default=None, alias="date"),
 ):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
 
     now_ts = time.time()
     with get_conn() as conn:
@@ -1280,8 +1411,9 @@ async def get_device_state(
 
 @app.post("/api/location/{code}")
 async def save_location(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     body = await request.json()
     city = str(body.get("city") or "").strip()[:100]
     try:
@@ -1306,8 +1438,9 @@ async def save_location(code: str, request: Request):
 
 @app.post("/api/theme/{code}")
 async def save_theme(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     body = await request.json()
     clean_theme = "nocturno" if body.get("theme") == "nocturno" else "dia"
     accent = str(body.get("accent") or "auto")
@@ -1324,8 +1457,9 @@ async def save_theme(code: str, request: Request):
 
 @app.post("/api/message/{code}")
 async def save_message(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     body = await request.json()
     msg_text = str(body.get("text") or "")[:40]
     at = datetime.now(timezone.utc).isoformat()
@@ -1341,8 +1475,9 @@ async def save_message(code: str, request: Request):
 
 @app.post("/api/push/subscribe/{code}")
 async def push_subscribe(code: str, request: Request):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
     sub = await request.json()
     endpoint = sub.get("endpoint")
     keys = sub.get("keys") or {}
@@ -1350,21 +1485,30 @@ async def push_subscribe(code: str, request: Request):
     auth = keys.get("auth")
     if not endpoint or not p256dh or not auth:
         return JSONResponse({"error": "Suscripción inválida"}, status_code=400)
+    now_ts = time.time()
     with get_conn() as conn:
         conn.execute(
-            """INSERT INTO push_subscriptions (endpoint, code, p256dh, auth) VALUES (?, ?, ?, ?)
-               ON CONFLICT(endpoint) DO UPDATE SET code=excluded.code, p256dh=excluded.p256dh, auth=excluded.auth""",
-            (endpoint, code, p256dh, auth),
+            """INSERT INTO push_subscriptions (endpoint, code, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(endpoint) DO UPDATE SET code=excluded.code, p256dh=excluded.p256dh, auth=excluded.auth, created_at=excluded.created_at""",
+            (endpoint, code, p256dh, auth, now_ts),
         )
-        count = conn.execute("SELECT COUNT(*) FROM push_subscriptions WHERE code = ?", (code,)).fetchone()[0]
+        rows = conn.execute(
+            "SELECT endpoint FROM push_subscriptions WHERE code = ? ORDER BY COALESCE(created_at, 0) DESC",
+            (code,),
+        ).fetchall()
+        if len(rows) > MAX_PUSH_PER_CODE:
+            to_remove = [(r["endpoint"],) for r in rows[MAX_PUSH_PER_CODE:]]
+            conn.executemany("DELETE FROM push_subscriptions WHERE endpoint = ?", to_remove)
+        count = min(len(rows), MAX_PUSH_PER_CODE)
         conn.commit()
-    return {"ok": True, "count": count}
+    return {"ok": True, "count": count, "limit": MAX_PUSH_PER_CODE}
 
 
 @app.post("/api/push/test/{code}")
 async def push_test(code: str):
-    if not is_valid_code(code):
-        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    code, err = require_authorized_device(code)
+    if err:
+        return err
     with get_conn() as conn:
         sync_row = conn.execute("SELECT meds_json, tz FROM sync_records WHERE code = ?", (code,)).fetchone()
     meds_dict = json.loads(sync_row["meds_json"]) if sync_row else {}
@@ -1417,3 +1561,90 @@ async def tts_post(body: TTSRequest):
         raise HTTPException(status_code=400, detail="Envía 'text' o 'blocks'")
     mp3_path = await render_blocks(blocks)
     return FileResponse(mp3_path, media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=3600"})
+
+
+# ---------------------------------------------------------------------------
+# Admin Registry Endpoints (protegidos por X-Admin-Token)
+# ---------------------------------------------------------------------------
+def check_admin(request: Request) -> Optional[JSONResponse]:
+    provided = request.headers.get("x-admin-token") or ""
+    if not admin_token_value or not secrets.compare_digest(provided, admin_token_value):
+        return JSONResponse({"error": "No autorizado"}, status_code=401)
+    return None
+
+
+@app.get("/api/admin/devices")
+async def admin_list_devices(request: Request, batch: Optional[str] = Query(default=None)):
+    auth_err = check_admin(request)
+    if auth_err:
+        return auth_err
+    with get_conn() as conn:
+        if batch:
+            devs = conn.execute(
+                "SELECT * FROM registered_devices WHERE batch = ? ORDER BY serial_no ASC", (batch,)
+            ).fetchall()
+        else:
+            devs = conn.execute("SELECT * FROM registered_devices ORDER BY batch ASC, serial_no ASC").fetchall()
+
+        results = []
+        for d in devs:
+            c = d["code"]
+            pref = conn.execute(
+                "SELECT owner_name, city, tz, last_activity_at FROM device_prefs WHERE code = ?", (c,)
+            ).fetchone()
+            push_count = conn.execute(
+                "SELECT COUNT(*) FROM push_subscriptions WHERE code = ?", (c,)
+            ).fetchone()[0]
+            consent = conn.execute(
+                "SELECT accepted, version, accepted_at FROM consents WHERE code = ?", (c,)
+            ).fetchone()
+            results.append(
+                {
+                    "serialNo": d["serial_no"],
+                    "code": c,
+                    "batch": d["batch"],
+                    "status": d["status"],
+                    "createdAt": d["created_at"],
+                    "activatedAt": d["activated_at"],
+                    "ownerName": (pref["owner_name"] or "") if pref else "",
+                    "city": pref["city"] if pref else None,
+                    "pushCount": push_count,
+                    "consentAccepted": bool(consent["accepted"]) if consent else False,
+                    "consentAt": consent["accepted_at"] if consent else None,
+                    "lastActivityAt": pref["last_activity_at"] if pref else None,
+                }
+            )
+    return {"total": len(results), "devices": results}
+
+
+@app.post("/api/admin/devices/batch")
+async def admin_create_batch(request: Request):
+    auth_err = check_admin(request)
+    if auth_err:
+        return auth_err
+    body = await request.json() if (await request.body()) else {}
+    try:
+        count = max(1, min(500, int(body.get("count", 100))))
+    except (TypeError, ValueError):
+        count = 100
+    batch = str(body.get("batch") or "LOTE-02").strip()[:20]
+    with get_conn() as conn:
+        created = generate_device_batch_conn(conn, count=count, batch=batch)
+        conn.commit()
+    return {"ok": True, "batch": batch, "created": len(created), "devices": created}
+
+
+@app.post("/api/admin/devices/{code}/status")
+async def admin_set_device_status(code: str, request: Request):
+    auth_err = check_admin(request)
+    if auth_err:
+        return auth_err
+    norm = normalize_code(code)
+    body = await request.json()
+    status = "disabled" if body.get("status") == "disabled" else "active"
+    with get_conn() as conn:
+        cur = conn.execute("UPDATE registered_devices SET status = ? WHERE code = ?", (status, norm))
+        conn.commit()
+    if cur.rowcount == 0:
+        return JSONResponse({"error": "Código no encontrado"}, status_code=404)
+    return {"ok": True, "code": norm, "status": status}
