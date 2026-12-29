@@ -1386,6 +1386,12 @@ async def get_device_state(
 
     special_dates = get_special_dates_for_code(code)
     today_dates = [d for d in special_dates if d["mmdd"] == clock["date"][5:10]]
+    with get_conn() as conn:
+        conf_rows = conn.execute(
+            "SELECT dose_time FROM confirmed_doses WHERE code = ? AND dose_date = ?",
+            (code, clock["date"]),
+        ).fetchall()
+    confirmed_today_times = [r["dose_time"] for r in conf_rows]
 
     return {
         "clock": clock,
@@ -1401,6 +1407,7 @@ async def get_device_state(
         "lastActivityAt": pref_row["last_activity_at"] if pref_row else None,
         "specialDates": special_dates,
         "todayDates": today_dates,
+        "confirmedTodayTimes": confirmed_today_times,
         "verse": verse,
         "weather": weather,
         "summary": summary,
@@ -1471,6 +1478,22 @@ async def save_message(code: str, request: Request):
         )
         conn.commit()
     return {"ok": True, "message": {"text": msg_text, "at": at}}
+
+
+@app.post("/api/message/{code}/read")
+async def mark_message_read(code: str):
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
+    with get_conn() as conn:
+        conn.execute("DELETE FROM messages WHERE code = ?", (code,))
+        conn.execute(
+            """INSERT INTO device_prefs (code, last_activity_at) VALUES (?, ?)
+               ON CONFLICT(code) DO UPDATE SET last_activity_at=excluded.last_activity_at""",
+            (code, time.time()),
+        )
+        conn.commit()
+    return {"ok": True, "cleared": True}
 
 
 @app.post("/api/push/subscribe/{code}")

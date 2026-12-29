@@ -1400,6 +1400,8 @@ function getWeatherSvg(code, clockMinutes) {
     return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#FBBF24"/><line x1="12" y1="2.5" x2="12" y2="4.8"/><line x1="12" y1="19.2" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="4.8" y2="12"/><line x1="19.2" y1="12" x2="21.5" y2="12"/><line x1="5.3" y1="5.3" x2="6.9" y2="6.9"/><line x1="17.1" y1="17.1" x2="18.7" y2="18.7"/><line x1="18.7" y1="5.3" x2="17.1" y2="6.9"/><line x1="6.9" y1="17.1" x2="5.3" y2="18.7"/></svg>`;
 }
 
+let lastShownFamilyMsgAt = null;
+
 async function loadEcosystemState() {
     try {
         const res = await fetch(`${SYNC_API}/api/device/${encodeURIComponent(getSyncCode())}`);
@@ -1450,6 +1452,28 @@ async function loadEcosystemState() {
         }
         if (Array.isArray(data.specialDates)) {
             renderSpecialDates(data.specialDates);
+        }
+        const screen = $('deviceScreen');
+        if (screen) {
+            if (data.message && data.message.text) {
+                if (data.message.at && data.message.at !== lastShownFamilyMsgAt) {
+                    lastShownFamilyMsgAt = data.message.at;
+                    if ($('deviceMsgText')) $('deviceMsgText').textContent = data.message.text;
+                    screen.classList.remove('showing-face', 'showing-menu', 'is-flashlight', 'is-msg-alert');
+                    void screen.offsetWidth;
+                    screen.classList.add('showing-msg', 'is-msg-alert');
+                }
+            } else {
+                lastShownFamilyMsgAt = null;
+                if (screen.classList.contains('showing-msg')) {
+                    screen.classList.remove('showing-msg', 'is-msg-alert');
+                    stopNenoSpeech();
+                }
+            }
+            if (Array.isArray(data.confirmedTodayTimes) && screen.classList.contains('showing-med') && horaActual && data.confirmedTodayTimes.includes(horaActual)) {
+                stopAlarm();
+                screen.classList.remove('showing-med');
+            }
         }
     } catch (e) {
         console.warn('No se pudo cargar estado del ecosistema:', e);
@@ -1937,11 +1961,20 @@ function speakFamilyMessage(msgText) {
         };
     }
     if ($('deviceMsgOkBtn')) {
-        $('deviceMsgOkBtn').onclick = (e) => {
+        $('deviceMsgOkBtn').onclick = async (e) => {
             e.stopPropagation();
             const screen = $('deviceScreen');
             if (screen) screen.classList.remove('showing-msg', 'is-msg-alert');
             stopNenoSpeech();
+            lastShownFamilyMsgAt = null;
+            try {
+                await fetch(`${SYNC_API}/api/message/${encodeURIComponent(getSyncCode())}/read`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{}'
+                });
+                showToast('Mensaje leído', 'Se limpió en todos tus dispositivos', 'success');
+            } catch { }
         };
     }
     if ($('summaryBtn')) {
@@ -2188,13 +2221,15 @@ function speakFamilyMessage(msgText) {
                     body: JSON.stringify({ text })
                 });
                 if (res.ok) {
+                    const msgJson = await res.json().catch(() => ({}));
+                    lastShownFamilyMsgAt = (msgJson.message && msgJson.message.at) ? msgJson.message.at : null;
                     input.value = '';
                     if ($('msgCharCount')) $('msgCharCount').textContent = '0 / 40';
                     playMessageChime();
                     const screen = $('deviceScreen');
                     if (screen && $('deviceMsgText')) {
                         $('deviceMsgText').textContent = text;
-                        screen.classList.remove('showing-face', 'is-flashlight', 'is-msg-alert');
+                        screen.classList.remove('showing-face', 'showing-menu', 'is-flashlight', 'is-msg-alert');
                         void screen.offsetWidth;
                         screen.classList.add('showing-msg', 'is-msg-alert');
                     }
@@ -2222,6 +2257,9 @@ function speakFamilyMessage(msgText) {
     initializeAlarmSystem();
     updateClockAndGreeting();
     setInterval(updateClockAndGreeting, 15000);
+    setInterval(() => {
+        if (!document.hidden) loadEcosystemState();
+    }, 12000);
 
     console.log('✅ NENNO KIN iniciado - Sistema activo');
 };
