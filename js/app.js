@@ -148,12 +148,31 @@ function requestNotificationPermissions() {
     }
 }
 
-function checkAlarms() {
+let confirmedTodaySet = new Set();
+
+function getDeviceNowHHMM() {
     const now = new Date();
-    const currentTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+    if (activeDeviceTimezone) {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: activeDeviceTimezone,
+                hour: '2-digit', minute: '2-digit', hour12: false
+            }).formatToParts(now);
+            const getP = t => parts.find(p => p.type === t)?.value || '00';
+            const hNum = parseInt(getP('hour'), 10) % 24;
+            return `${String(hNum).padStart(2, '0')}:${getP('minute')}`;
+        } catch { }
+    }
+    return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+}
+
+function checkAlarms() {
+    const currentTime = getDeviceNowHHMM();
 
     // Log visible para depuración
     console.log("⏱️ Verificando:", currentTime);
+
+    if (confirmedTodaySet.has(currentTime)) return;
 
     medsActuales = [];
     let alarmTriggered = false;
@@ -874,7 +893,7 @@ async function syncToCloud() {
     }
 }
 
-async function pullFromCloud(codeOverride) {
+async function pullFromCloud(codeOverride, replaceLocal = false) {
     const code = (codeOverride || getSyncCode()).trim().toLowerCase();
     if (!code) return false;
     try {
@@ -885,18 +904,21 @@ async function pullFromCloud(codeOverride) {
         }
         if (!res.ok) return false;
         const data = await res.json();
-        if (data && data.meds && Object.keys(data.meds).length > 0) {
+        const cloudMeds = (data && data.meds && typeof data.meds === 'object') ? data.meds : {};
+        const count = Object.keys(cloudMeds).length;
+        if (replaceLocal || count > 0) {
             const merged = {};
-            Object.keys(data.meds).forEach(id => {
+            Object.keys(cloudMeds).forEach(id => {
                 merged[id] = {
-                    ...data.meds[id],
-                    foto: (meds[id] && meds[id].foto) ? meds[id].foto : ''
+                    ...cloudMeds[id],
+                    foto: (!replaceLocal && meds[id] && meds[id].foto) ? meds[id].foto : ''
                 };
             });
             meds = merged;
             localStorage.setItem('medsMC2', JSON.stringify(meds));
             render();
         }
+        setSyncStatus(`En la nube (${count} ${count === 1 ? 'medicina' : 'medicinas'}) · Código: ${code}`);
         return true;
     } catch (e) {
         console.warn('No se pudo cargar desde la nube:', e);
@@ -1129,10 +1151,8 @@ function openAlarmFromPush(time, pushMeds) {
 
 window.onload = function () {
     const params = new URLSearchParams(window.location.search);
-    const urlSync = params.get('sync');
-    if (urlSync && /^[a-zA-Z0-9_-]{4,40}$/.test(urlSync)) {
-        localStorage.setItem('mcSyncCode', urlSync);
-    }
+    const urlSync = params.get('sync') ? params.get('sync').trim().toLowerCase() : '';
+    const prevCode = getSyncCode();
     const urlTts = params.get('tts');
     if (urlTts && /^https?:\/\/.+/.test(urlTts)) {
         localStorage.setItem('nenoTtsUrl', urlTts.replace(/\/+$/, ''));
@@ -1148,21 +1168,27 @@ window.onload = function () {
                 syncInput.value = getSyncCode();
                 return;
             }
+            const currentCode = getSyncCode();
             try {
                 const checkRes = await fetch(`${SYNC_API}/api/device/${encodeURIComponent(val)}`);
                 if (checkRes.status === 403) {
                     showToast('Código no válido', 'Verifica el código único incluido con tu NENNO KIN', 'warning');
                     setSyncStatus('Código no registrado. Verifica el código de tu caja.');
-                    syncInput.value = getSyncCode();
+                    syncInput.value = currentCode;
                     return;
                 }
             } catch { }
+            const switching = val !== currentCode;
             localStorage.setItem('mcSyncCode', val);
             syncInput.value = val;
-            if (Object.keys(meds).length > 0) {
+            if (switching) {
+                lastShownFamilyMsgAt = null;
+                confirmedTodaySet = new Set();
+                await pullFromCloud(val, true);
+            } else if (Object.keys(meds).length > 0) {
                 await syncToCloud();
             } else {
-                await pullFromCloud(val);
+                await pullFromCloud(val, false);
             }
             await loadEcosystemState();
             showToast('Sincronizado', `Conectado con tu NENNO KIN (${val})`, 'success');
@@ -1175,8 +1201,25 @@ window.onload = function () {
 
     loadConfig();
     render();
-    if (urlSync) {
-        pullFromCloud(urlSync);
+    if (urlSync && /^[a-z0-9_-]{4,40}$/.test(urlSync)) {
+        (async () => {
+            try {
+                const checkRes = await fetch(`${SYNC_API}/api/device/${encodeURIComponent(urlSync)}`);
+                if (checkRes.status === 403) {
+                    showToast('Código QR no válido', 'Verifica el código incluido con tu NENNO KIN', 'warning');
+                    return;
+                }
+            } catch { }
+            const switching = urlSync !== prevCode;
+            localStorage.setItem('mcSyncCode', urlSync);
+            if ($('syncCodeInput')) $('syncCodeInput').value = urlSync;
+            if (switching) {
+                lastShownFamilyMsgAt = null;
+                confirmedTodaySet = new Set();
+            }
+            await pullFromCloud(urlSync, switching);
+            await loadEcosystemState();
+        })();
     } else if (Object.keys(meds).length > 0) {
         syncToCloud();
     }
@@ -1452,6 +1495,9 @@ async function loadEcosystemState() {
         }
         if (Array.isArray(data.specialDates)) {
             renderSpecialDates(data.specialDates);
+        }
+        if (Array.isArray(data.confirmedTodayTimes)) {
+            confirmedTodaySet = new Set(data.confirmedTodayTimes);
         }
         const screen = $('deviceScreen');
         if (screen) {
@@ -1940,12 +1986,13 @@ function speakFamilyMessage(msgText) {
                 if (screen) screen.classList.remove('showing-med');
                 showTemporaryGesture('happy');
                 if (currentSlot) {
+                    confirmedTodaySet.add(currentSlot.hora);
                     fetch(`${SYNC_API}/api/device/${encodeURIComponent(getSyncCode())}/confirm`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             time: currentSlot.hora,
-                            tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid'
+                            tz: activeDeviceTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid'
                         })
                     }).then(() => loadEcosystemState()).catch(() => { });
                 }
@@ -2552,23 +2599,7 @@ $('cancelEditTime').onclick = () => {
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', event => {
         console.log('✉️ Mensaje del SW:', event.data.type);
-        if (event.data && event.data.type === 'NOTIFICATION_CLICK') {
-            if (event.data.action === 'take') {
-                medsActuales.forEach(med => {
-                    const hist = JSON.parse(localStorage.getItem('tomasMC') || '[]');
-                    hist.push({
-                        fecha: new Date().toISOString(),
-                        paciente: med.paciente,
-                        pastilla: med.nombre,
-                        cantidad: med.cantidad,
-                        hora: horaActual
-                    });
-                    localStorage.setItem('tomasMC', JSON.stringify(hist));
-                });
-                stopAlarm();
-                showToast('Toma registrada', 'Desde notificación', 'success');
-            }
-        } else if (event.data && event.data.type === 'OPEN_ALARM_FROM_PUSH') {
+        if (event.data && event.data.type === 'OPEN_ALARM_FROM_PUSH') {
             openAlarmFromPush(event.data.time, event.data.meds);
         } else if (event.data && event.data.type === 'CHECK_ALARMS') {
             checkAlarms();

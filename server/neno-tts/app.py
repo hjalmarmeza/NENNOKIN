@@ -1165,7 +1165,13 @@ async def confirm_dose(code: str, request: Request):
     if err:
         return err
     body = await request.json() if (await request.body()) else {}
-    clock = get_local_clock(body.get("tz") or "Europe/Madrid")
+    tz_name = str(body.get("tz") or "").strip()
+    if not tz_name:
+        with get_conn() as conn:
+            p = conn.execute("SELECT tz FROM device_prefs WHERE code = ?", (code,)).fetchone()
+            s = conn.execute("SELECT tz FROM sync_records WHERE code = ?", (code,)).fetchone()
+        tz_name = (p["tz"] if p and p["tz"] else None) or (s["tz"] if s and s["tz"] else None) or "Europe/Madrid"
+    clock = get_local_clock(tz_name)
     dose_time = str(body.get("time") or clock["hhmm"])[:10]
     with get_conn() as conn:
         conn.execute(
