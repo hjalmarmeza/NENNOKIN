@@ -1077,7 +1077,7 @@ async function enableWebPush() {
         if (!subRes.ok) throw new Error(subJson.error || 'Error guardando suscripción');
 
         const devCount = subJson.count || 1;
-        const devLimit = subJson.limit || 5;
+        const devLimit = subJson.limit || 2;
         setPushStatus(`Avisos activos · ${devCount}/${devLimit} móviles conectados · Código: ${code}`);
         if ($('enablePushBtn')) $('enablePushBtn').innerHTML = `${UI_SVG.check}<span>Avisos activados</span>`;
         showToast('Avisos activados', 'Ya llegarán aunque el celular esté bloqueado', 'success');

@@ -43,7 +43,7 @@ DB_PATH = DATA_DIR / "neno.db"
 VAPID_PATH = DATA_DIR / "vapid.json"
 ADMIN_TOKEN_PATH = DATA_DIR / "admin_token.txt"
 MAX_CACHE_FILES = int(os.getenv("NENO_MAX_CACHE_FILES", "500"))
-MAX_PUSH_PER_CODE = int(os.getenv("NENO_MAX_PUSH_PER_CODE", "5"))
+MAX_PUSH_PER_CODE = int(os.getenv("NENO_MAX_PUSH_PER_CODE", "2"))
 ENFORCE_DEVICE_REGISTRY = os.getenv("NENO_REQUIRE_REGISTERED", "true").lower() == "true"
 CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"
 VAPID_SUBJECT = os.getenv("NENO_VAPID_SUBJECT", "https://hjalmarmeza.github.io")

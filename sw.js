@@ -1,4 +1,4 @@
-// NENNO KIN Service Worker v20261230a
+// NENNO KIN Service Worker v20261230b
 self.addEventListener('install', event => {
   self.skipWaiting();
   console.log('Service Worker instalado');
