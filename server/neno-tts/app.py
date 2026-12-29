@@ -101,7 +101,7 @@ def init_db() -> None:
                 tz TEXT
             )"""
         )
-        for col_def in ("city TEXT", "lat REAL", "lon REAL", "tz TEXT", "inactivity_hour INTEGER DEFAULT 0", "last_activity_at REAL", "last_inactivity_alert_date TEXT", "home_care_enabled INTEGER DEFAULT 1"):
+        for col_def in ("city TEXT", "lat REAL", "lon REAL", "tz TEXT", "inactivity_hour INTEGER DEFAULT 0", "last_activity_at REAL", "last_inactivity_alert_date TEXT", "home_care_enabled INTEGER DEFAULT 1", "owner_name TEXT"):
             try:
                 conn.execute(f"ALTER TABLE device_prefs ADD COLUMN {col_def}")
             except sqlite3.OperationalError:
@@ -462,9 +462,17 @@ def get_special_dates_for_code(code: str, mmdd: Optional[str] = None) -> List[di
     return [dict(r) for r in rows]
 
 
-def build_daily_summary(code: str, clock: dict, weather: Optional[dict], meds_list: list, verse: str, city: Optional[str] = None) -> str:
+def get_owner_name(code: str) -> str:
+    with get_conn() as conn:
+        row = conn.execute("SELECT owner_name FROM device_prefs WHERE code = ?", (code,)).fetchone()
+    return (row["owner_name"] or "").strip() if row else ""
+
+
+def build_daily_summary(code: str, clock: dict, weather: Optional[dict], meds_list: list, verse: str, city: Optional[str] = None, owner_name: Optional[str] = None) -> str:
     hour = clock["minutes"] // 60
-    greeting = "Buenos días" if hour < 12 else "Buenas tardes" if hour < 20 else "Buenas noches"
+    who = (owner_name if owner_name is not None else get_owner_name(code)).strip()
+    greeting_base = "Buenos días" if hour < 12 else "Buenas tardes" if hour < 20 else "Buenas noches"
+    greeting = f"{greeting_base}, {who}" if who else greeting_base
     city_only = city.split(",")[0].strip() if city else ""
     in_city = f" en {city_only}" if city_only else ""
     intro = f"Hoy empezamos el día{in_city} con" if hour < 12 else f"En este momento tenemos{in_city}"
@@ -557,7 +565,7 @@ async def scheduler_loop() -> None:
                         "SELECT meds_json, tz FROM sync_records WHERE code = ?", (code,)
                     ).fetchone()
                     pref_row = conn.execute(
-                        "SELECT tz, inactivity_hour, last_activity_at, last_inactivity_alert_date, home_care_enabled FROM device_prefs WHERE code = ?",
+                        "SELECT tz, inactivity_hour, last_activity_at, last_inactivity_alert_date, home_care_enabled, owner_name FROM device_prefs WHERE code = ?",
                         (code,),
                     ).fetchone()
 
@@ -674,11 +682,12 @@ async def scheduler_loop() -> None:
                                 )
                                 conn.commit()
                             t12_limit = format_12h_parts(inact_h, 0)["time12"]
+                            who_act = (pref_row["owner_name"] or "").strip() or "Tu familiar"
                             await push_to_code(
                                 code,
                                 {
                                     "title": "Sin actividad hoy",
-                                    "body": f"No se detectó movimiento ni toques antes de las {t12_limit}.",
+                                    "body": f"{who_act}: no se detectó movimiento ni toques antes de las {t12_limit}.",
                                     "time": f"{inact_h:02d}:00",
                                     "meds": [],
                                 },
@@ -1077,11 +1086,13 @@ async def trigger_callme(code: str):
             (code, now_ts),
         )
         conn.commit()
+    who = get_owner_name(code)
+    who_label = who if who else "Tu familiar"
     res = await push_to_code(
         code,
         {
             "title": "Aviso de llamada",
-            "body": "Tu familiar pide que le llames cuando puedas.",
+            "body": f"{who_label} pide que le llames cuando puedas.",
             "time": get_local_clock()["hhmm"],
             "meds": [],
         },
@@ -1096,10 +1107,11 @@ async def save_safety_settings(code: str, request: Request):
     body = await request.json()
     with get_conn() as conn:
         existing = conn.execute(
-            "SELECT inactivity_hour, home_care_enabled FROM device_prefs WHERE code = ?", (code,)
+            "SELECT inactivity_hour, home_care_enabled, owner_name FROM device_prefs WHERE code = ?", (code,)
         ).fetchone()
         inactivity_hour = existing["inactivity_hour"] if (existing and existing["inactivity_hour"] is not None) else 0
         home_care_enabled = existing["home_care_enabled"] if (existing and existing["home_care_enabled"] is not None) else 1
+        owner_name = (existing["owner_name"] or "") if existing else ""
 
         if "inactivityHour" in body:
             try:
@@ -1109,14 +1121,16 @@ async def save_safety_settings(code: str, request: Request):
             inactivity_hour = val if val in (0, 10, 11, 12) else 0
         if "homeCareEnabled" in body:
             home_care_enabled = 1 if bool(body.get("homeCareEnabled")) else 0
+        if "ownerName" in body:
+            owner_name = str(body.get("ownerName") or "").strip()[:30]
 
         conn.execute(
-            """INSERT INTO device_prefs (code, inactivity_hour, home_care_enabled, last_activity_at) VALUES (?, ?, ?, ?)
-               ON CONFLICT(code) DO UPDATE SET inactivity_hour=excluded.inactivity_hour, home_care_enabled=excluded.home_care_enabled""",
-            (code, inactivity_hour, home_care_enabled, time.time()),
+            """INSERT INTO device_prefs (code, inactivity_hour, home_care_enabled, owner_name, last_activity_at) VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(code) DO UPDATE SET inactivity_hour=excluded.inactivity_hour, home_care_enabled=excluded.home_care_enabled, owner_name=excluded.owner_name""",
+            (code, inactivity_hour, home_care_enabled, owner_name, time.time()),
         )
         conn.commit()
-    return {"ok": True, "inactivityHour": inactivity_hour, "homeCareEnabled": bool(home_care_enabled)}
+    return {"ok": True, "inactivityHour": inactivity_hour, "homeCareEnabled": bool(home_care_enabled), "ownerName": owner_name}
 
 
 @app.get("/api/dates/{code}")
@@ -1164,11 +1178,13 @@ async def delete_date(code: str, date_id: str):
 async def trigger_sos(code: str):
     if not is_valid_code(code):
         return JSONResponse({"error": "Código inválido"}, status_code=400)
+    who = get_owner_name(code)
+    sos_body = f"Botón SOS activado por {who}. Llama de inmediato." if who else "Botón SOS activado. Por favor, llama de inmediato."
     res = await push_to_code(
         code,
         {
             "title": "ALERTA SOS",
-            "body": "Botón SOS activado. Por favor, llama de inmediato.",
+            "body": sos_body,
             "time": get_local_clock()["hhmm"],
             "meds": [],
         },
@@ -1191,7 +1207,7 @@ async def get_device_state(
     now_ts = time.time()
     with get_conn() as conn:
         sync_row = conn.execute("SELECT meds_json, tz FROM sync_records WHERE code = ?", (code,)).fetchone()
-        pref_row = conn.execute("SELECT theme, accent, city, lat, lon, tz, inactivity_hour, last_activity_at, home_care_enabled FROM device_prefs WHERE code = ?", (code,)).fetchone()
+        pref_row = conn.execute("SELECT theme, accent, city, lat, lon, tz, inactivity_hour, last_activity_at, home_care_enabled, owner_name FROM device_prefs WHERE code = ?", (code,)).fetchone()
         msg_row = conn.execute(
             "SELECT text, at FROM messages WHERE code = ? AND expires_at > ?", (code, now_ts)
         ).fetchone()
@@ -1234,7 +1250,8 @@ async def get_device_state(
     meds_list = list(meds_dict.values())
     weather = await get_weather(float(use_lat), float(use_lon))
     verse = get_daily_verse(date_override or clock["date"])
-    summary = build_daily_summary(code, clock, weather, meds_list, verse, use_city)
+    owner_name = (pref_row["owner_name"] or "").strip() if pref_row else ""
+    summary = build_daily_summary(code, clock, weather, meds_list, verse, use_city, owner_name)
 
     special_dates = get_special_dates_for_code(code)
     today_dates = [d for d in special_dates if d["mmdd"] == clock["date"][5:10]]
@@ -1243,6 +1260,7 @@ async def get_device_state(
         "clock": clock,
         "tz": tz,
         "city": use_city or "Tu ciudad",
+        "ownerName": owner_name,
         "locationSet": location_set,
         "theme": "nocturno" if (pref_row and pref_row["theme"] == "nocturno") else "dia",
         "accent": pref_row["accent"] if pref_row else "auto",

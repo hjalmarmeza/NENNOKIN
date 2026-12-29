@@ -17,7 +17,7 @@
         rel="stylesheet">
 
     <script src="js/sw-register.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261229x">
+    <link rel="stylesheet" href="css/style.css?v=20261229z">
 </head>
 
 <body>
@@ -361,6 +361,15 @@
 
                 <div class="settings-panel open" id="settingsPanel">
                     <div class="sync-row">
+                        <label class="form-label" for="ownerNameInput" style="margin-bottom: 0.35rem;">Persona del reloj (personaliza los avisos)</label>
+                        <div class="sync-code-wrap">
+                            <input type="text" id="ownerNameInput" class="form-input sync-input" placeholder="Ej: Mamá, Papá, Abuela Ana" maxlength="30" autocomplete="off">
+                            <button class="btn btn-primary sync-copy-btn" id="saveOwnerNameBtn" type="button">Guardar</button>
+                        </div>
+                        <small class="switch-hint" style="margin-top: 0.35rem;">Su nombre aparecerá en las notificaciones de Llámame, SOS y en tu Resumen.</small>
+                    </div>
+
+                    <div class="sync-row">
                         <label class="form-label" for="citySearchInput" style="margin-bottom: 0.35rem;">Ciudad del dispositivo (clima y hora)</label>
                         <div class="sync-code-wrap">
                             <input type="text" id="citySearchInput" class="form-input sync-input" placeholder="Ej: Valencia, Lima, Madrid..." autocomplete="off">
@@ -583,7 +592,7 @@
 
     <audio id="audio" preload="auto" loop></audio>
 
-    <script src="js/app.js?v=20261229x"></script>
+    <script src="js/app.js?v=20261229z"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

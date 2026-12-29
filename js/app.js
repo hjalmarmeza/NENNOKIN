@@ -1405,6 +1405,9 @@ async function loadEcosystemState() {
             if ($('deviceCityLabel')) $('deviceCityLabel').textContent = shortCity;
             if ($('locationStatus')) $('locationStatus').textContent = `Ciudad actual: ${data.city}`;
         }
+        if (data.ownerName !== undefined && $('ownerNameInput') && document.activeElement !== $('ownerNameInput')) {
+            $('ownerNameInput').value = data.ownerName;
+        }
         if (data.clock && data.clock.hhmm12 && $('deviceBigTime')) {
             $('deviceBigTime').textContent = data.clock.hhmm12;
             if ($('deviceAmPm')) $('deviceAmPm').textContent = data.clock.ampm || '';
@@ -1971,6 +1974,35 @@ function speakFamilyMessage(msgText) {
                 showToast('Aviso "Llámame"', 'Sin conexión para enviar Push', 'warning');
             }
         };
+    }
+    if ($('saveOwnerNameBtn') && $('ownerNameInput')) {
+        const saveOwner = async () => {
+            const ownerName = $('ownerNameInput').value.trim();
+            try {
+                const res = await fetch(`${SYNC_API}/api/safety/${encodeURIComponent(getSyncCode())}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ownerName })
+                });
+                if (res.ok) {
+                    await loadEcosystemState();
+                    showToast(
+                        'Nombre guardado',
+                        ownerName ? `Los avisos dirán "${ownerName}"` : 'Se usará "Tu familiar"',
+                        'success'
+                    );
+                }
+            } catch {
+                showToast('Sin conexión', 'No se pudo guardar el nombre', 'warning');
+            }
+        };
+        $('saveOwnerNameBtn').onclick = saveOwner;
+        $('ownerNameInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveOwner();
+            }
+        });
     }
     if ($('inactivitySelect')) {
         $('inactivitySelect').onchange = async () => {
