@@ -41,7 +41,7 @@ VERSES_PATH = Path(os.getenv("NENO_VERSES_PATH", BASE_DIR / "verses_365_rvc.json
 DB_PATH = DATA_DIR / "neno.db"
 VAPID_PATH = DATA_DIR / "vapid.json"
 MAX_CACHE_FILES = int(os.getenv("NENO_MAX_CACHE_FILES", "500"))
-VAPID_SUBJECT = os.getenv("NENO_VAPID_SUBJECT", "mailto:soporte@nennokin.local")
+VAPID_SUBJECT = os.getenv("NENO_VAPID_SUBJECT", "https://hjalmarmeza.github.io")
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -166,10 +166,15 @@ def is_valid_code(code: str) -> bool:
 # ---------------------------------------------------------------------------
 # VAPID Keys & Web Push
 # ---------------------------------------------------------------------------
+VAPID_PEM_PATH = DATA_DIR / "vapid_private.pem"
+
+
 def load_or_create_vapid() -> Dict[str, str]:
     if VAPID_PATH.exists():
         data = json.loads(VAPID_PATH.read_text(encoding="utf-8"))
         if data.get("public_b64") and data.get("private_pem"):
+            if not VAPID_PEM_PATH.exists():
+                VAPID_PEM_PATH.write_text(data["private_pem"], encoding="utf-8")
             return data
 
     v = Vapid()
@@ -185,18 +190,21 @@ def load_or_create_vapid() -> Dict[str, str]:
     ).decode("utf-8")
     data = {"public_b64": pub_b64, "private_pem": priv_pem}
     VAPID_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    VAPID_PEM_PATH.write_text(priv_pem, encoding="utf-8")
     return data
 
 
 def send_push_sync(sub: dict, payload_obj: dict) -> tuple[bool, int]:
     try:
+        if not VAPID_PEM_PATH.exists() and vapid_keys.get("private_pem"):
+            VAPID_PEM_PATH.write_text(vapid_keys["private_pem"], encoding="utf-8")
         resp = webpush(
             subscription_info={
                 "endpoint": sub["endpoint"],
                 "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]},
             },
             data=json.dumps(payload_obj),
-            vapid_private_key=vapid_keys["private_pem"],
+            vapid_private_key=str(VAPID_PEM_PATH),
             vapid_claims={"sub": VAPID_SUBJECT},
             ttl=300,
         )

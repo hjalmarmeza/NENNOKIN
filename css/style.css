@@ -66,6 +66,9 @@
 html,
 body {
     min-height: 100%;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
     background-color: var(--bg-app);
     color: var(--text-primary);
     font-family: var(--font-sans);
@@ -75,9 +78,11 @@ body {
 }
 
 .app {
+    width: 100%;
     max-width: 480px;
     margin: 0 auto;
-    padding: calc(1.25rem + env(safe-area-inset-top)) 1.15rem calc(6.5rem + env(safe-area-inset-bottom));
+    overflow-x: clip;
+    padding: calc(1.25rem + env(safe-area-inset-top)) 1rem calc(6.5rem + env(safe-area-inset-bottom));
 }
 
 /* ==========================================================================
@@ -570,10 +575,12 @@ body {
 }
 
 .card {
+    width: 100%;
+    max-width: 100%;
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: 1.45rem;
+    padding: 1.3rem 1.15rem;
     box-shadow: var(--shadow-md);
 }
 
@@ -598,8 +605,8 @@ body {
 
 .form-row-2 {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 0.65rem;
 }
 
 .form-group {
@@ -618,7 +625,10 @@ body {
 
 .form-input,
 .form-input-time {
+    display: block;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     min-height: 50px;
     padding: 0.75rem 0.95rem;
     font-family: var(--font-sans);
@@ -742,19 +752,25 @@ body {
     display: flex;
     gap: 0.5rem;
     align-items: center;
+    width: 100%;
+    max-width: 100%;
 }
 
 .sync-input {
-    flex: 1;
+    flex: 1 1 0%;
+    min-width: 0;
+    width: 0;
     min-height: 44px;
     font-weight: 600;
     font-size: 0.92rem;
 }
 
-.sync-copy-btn {
+.sync-copy-btn,
+.btn.sync-copy-btn {
     flex: 0 0 auto;
+    width: auto;
     min-height: 44px;
-    padding: 0 1rem;
+    padding: 0 1.1rem;
     font-size: 0.85rem;
 }
 
@@ -2344,7 +2360,7 @@ body {
     z-index: 2000;
     font-size: 0.86rem;
     font-weight: 500;
-    max-width: 90%;
+    max-width: calc(100vw - 2rem);
     text-align: center;
     animation: toastSlideUp 0.25s ease;
 }
@@ -2364,12 +2380,29 @@ body {
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
+    width: 100%;
 }
 
 .dates-select-row {
     display: grid;
-    grid-template-columns: 1.35fr 0.75fr auto;
-    gap: 0.45rem;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.dates-select-row .form-input {
+    padding: 0.7rem 0.65rem;
+    font-size: 0.94rem;
+    min-width: 0;
+}
+
+.eco-mediclock-link > div {
+    min-width: 0;
+    flex: 1;
+}
+
+.eco-link-title {
+    overflow-wrap: anywhere;
 }
 
 .special-dates-list {
