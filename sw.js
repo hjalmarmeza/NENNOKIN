@@ -59,7 +59,7 @@ self.addEventListener('push', event => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || '💊 MediClock', options)
+    self.registration.showNotification(data.title || '⏰ NENNO KIN', options)
   );
 });
 
@@ -103,7 +103,7 @@ self.addEventListener('message', event => {
     const vibrationPattern = [500, 100, 500, 100, 500, 100, 1000, 200, 1000, 200, 500, 100, 500, 100, 500];
 
     event.waitUntil(
-      self.registration.showNotification(event.data.title || '🚨 ALARMA MEDICLOCK', {
+      self.registration.showNotification(event.data.title || '🚨 ALARMA NENNO KIN', {
         body: body,
         icon: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png',
         badge: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png',

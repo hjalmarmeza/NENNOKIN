@@ -18,9 +18,11 @@ const upper = t => t ? t.toString().toUpperCase().trim() : '';
 
 // Definiciones explícitas de UI para evitar ReferenceErrors
 const nombre = $('nombre'), paciente = $('paciente'), cant = $('cant'), hora = $('hora'), lista = $('lista'), empty = $('empty');
-const sonidoOn = $('sonidoOn'), vozOn = $('vozOn'), volSlider = $('volSlider'), volValue = $('volValue');
 const alertModal = $('alertModal'), detailModal = $('detailModal'), editTimeModal = $('editTimeModal'), calModal = $('calModal'), addTimeModal = $('addTimeModal');
 const photoZone = $('photoZone'), photoPreview = $('photoPreview');
+
+const isSoundEnabled = () => true;
+const isVoiceEnabled = () => true;
 
 // CORRECCIÓN 1: Sistema de alarmas mejorado
 function initializeAlarmSystem() {
@@ -170,8 +172,8 @@ function showLockScreenNotification() {
 
     try {
         const pacientes = [...new Set(medsActuales.map(m => m.paciente))];
-        let title = '⏰ MediClock - Hora de medicación';
-        let body = `Hola. Es hora de tomar tu medicación.`;
+        let title = '⏰ NENNO KIN · Alarma';
+        let body = `Hola. Es hora de tu aviso programado.`;
 
         if (pacientes.length === 1) {
             title = `⏰ Alarma para ${upper(pacientes[0])}`;
@@ -187,7 +189,7 @@ function showLockScreenNotification() {
         });
 
         // Intentar sonido forzado local también
-        if (sonidoOn.checked) {
+        if (isSoundEnabled()) {
             setTimeout(() => {
                 playAlarmSoundForced();
             }, 1000);
@@ -204,7 +206,7 @@ function playAlarmSoundForced() {
         // Crear audio en contexto de usuario
         const audio = new Audio();
         audio.src = 'https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3';
-        audio.volume = parseFloat(volSlider.value);
+        audio.volume = getConfiguredVolume();
         audio.loop = false;
 
         // Configurar para reproducción en segundo plano
@@ -224,8 +226,7 @@ function playAlarmSoundForced() {
 
 // CORRECCIÓN 2: Sonido de alarma mejorado
 function getConfiguredVolume() {
-    const raw = parseFloat(volSlider.value);
-    return Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 0.7;
+    return 0.9;
 }
 
 function playTrumpetNote(ctx, freq, startTime, duration, volume) {
@@ -296,7 +297,7 @@ async function playTrumpetFanfare(volume) {
 }
 
 function playAlarmSound() {
-    if (!sonidoOn.checked) return;
+    if (!isSoundEnabled()) return;
 
     console.log('� DISPARANDO SIRENA DE ALTA PRIORIDAD');
     alarmaOn = true;
@@ -314,8 +315,8 @@ function playAlarmSound() {
 
         if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({
-                title: 'Hora de tu medicación',
-                artist: 'MediClock Activo'
+                title: 'Alarma programada',
+                artist: 'NENNO KIN Activo'
             });
             navigator.mediaSession.playbackState = 'playing';
         }
@@ -336,7 +337,7 @@ function tryPlayAlternativeSound() {
     for (let i = 0; i < 3; i++) {
         const audio = new Audio();
         audio.src = 'https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3';
-        audio.volume = parseFloat(volSlider.value) * 0.5;
+        audio.volume = getConfiguredVolume() * 0.5;
         audio.loop = false;
         audioElements.push(audio);
 
@@ -427,14 +428,12 @@ function applyNaturalVoiceSettings(u) {
 }
 
 async function playVoiceReminder() {
-    if (!vozOn.checked || !('speechSynthesis' in window)) {
-        if (sonidoOn.checked && alarmaOn) playAlarmSound();
+    if (!isVoiceEnabled()) {
+        if (isSoundEnabled() && alarmaOn) playAlarmSound();
         return;
     }
 
-    if (speechSynthesis.speaking || speechSynthesis.pending) {
-        speechSynthesis.cancel();
-    }
+    stopNenoSpeech();
 
     const pacientes = [...new Set(medsActuales.map(m => m.paciente))];
     let msg = '';
@@ -473,7 +472,7 @@ async function playVoiceReminder() {
     }
 
     await speakWithNeno(msg, 'med');
-    if (sonidoOn.checked && alarmaOn && !intervalo) {
+    if (isSoundEnabled() && alarmaOn && !intervalo) {
         playAlarmSound();
     }
 }
@@ -525,19 +524,19 @@ async function activateAlarm() {
     console.log('🔔 Activando sistema de alerta dual...');
     alarmaOn = true;
 
-    if (sonidoOn.checked) {
+    if (isSoundEnabled()) {
         await playTrumpetFanfare(getConfiguredVolume());
     }
 
-    if (vozOn.checked) {
-        if (sonidoOn.checked) {
+    if (isVoiceEnabled()) {
+        if (isSoundEnabled()) {
             setTimeout(() => {
                 if (alarmaOn) playVoiceReminder();
             }, 1150);
         } else {
             playVoiceReminder();
         }
-    } else if (sonidoOn.checked) {
+    } else if (isSoundEnabled()) {
         if (intervalo) clearInterval(intervalo);
         intervalo = setInterval(() => {
             if (alarmaOn) playTrumpetFanfare(getConfiguredVolume());
@@ -853,22 +852,14 @@ function save() {
 
 function saveConfig() {
     localStorage.setItem('mcConfig', JSON.stringify({
-        sound: sonidoOn.checked,
-        voice: vozOn.checked,
-        vol: parseFloat(volSlider.value),
+        sound: true,
+        voice: true,
+        vol: 0.9,
         voiceId: 'neno-es-sharvard-m'
     }));
 }
 
-function loadConfig() {
-    const c = JSON.parse(localStorage.getItem('mcConfig') || '{}');
-    if (c.sound !== undefined) sonidoOn.checked = c.sound;
-    if (c.voice !== undefined) vozOn.checked = c.voice;
-    if (c.vol !== undefined) {
-        volSlider.value = c.vol;
-        volValue.textContent = Math.round(c.vol * 100) + '%';
-    }
-}
+function loadConfig() { }
 
 function showToast(titulo, mensaje, tipo = 'info') {
     const toast = document.createElement('div');
@@ -992,7 +983,7 @@ async function checkPushStatus() {
 
 async function enableWebPush() {
     if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-        showToast('En iPhone', 'Añade MediClock a Pantalla de Inicio desde Safari primero', 'warning');
+        showToast('En iPhone', 'Añade NENNO KIN a Pantalla de Inicio desde Safari primero', 'warning');
         return false;
     }
     const permission = await Notification.requestPermission();
@@ -1032,7 +1023,7 @@ async function enableWebPush() {
     } catch (e) {
         console.error('Error activando Push:', e);
         setPushStatus('⚠️ Error al activar Push. Asegúrate de abrir desde Pantalla de Inicio.');
-        showToast('Error al activar', 'Abre MediClock desde tu pantalla de inicio', 'warning');
+        showToast('Error al activar', 'Abre NENNO KIN desde tu pantalla de inicio', 'warning');
         return false;
     }
 }
@@ -1114,14 +1105,14 @@ window.onload = function () {
                 localStorage.setItem('mcSyncCode', val);
                 syncInput.value = val;
             }
-            await syncToCloud();
-            const url = getShortcutUrl();
-            try {
-                await navigator.clipboard.writeText(url);
-                showToast('Sincronizado ✓', 'Nube actualizada y URL copiada', 'success');
-            } catch {
-                showToast('Sincronizado ✓', 'Horarios subidos a la nube', 'success');
+            const code = getSyncCode();
+            if (Object.keys(meds).length > 0) {
+                await syncToCloud();
+            } else {
+                await pullFromCloud(code);
             }
+            await loadEcosystemState();
+            showToast('Sincronizado ✓', `Conectado con tu NENNO KIN (${code})`, 'success');
         };
     }
 
@@ -1192,7 +1183,7 @@ function previewDeviceMedAlarm() {
     });
 
     if (!allSlots.length) {
-        showToast('Sin medicinas', 'Agrega una medicina en MediClock para ver el aviso', 'warning');
+        showToast('Sin alarmas', 'Agrega una alarma para ver el aviso en pantalla', 'warning');
         return;
     }
 
@@ -1289,7 +1280,14 @@ async function loadEcosystemState() {
         if (!res.ok) return;
         const data = await res.json();
         if (data.weather && $('deviceWeatherChip')) {
-            $('deviceWeatherChip').textContent = `🌤️ ${data.weather.temp}°C`;
+            const c = data.weather.code;
+            const icon = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(c) ? '🌧️'
+                : [95, 96, 99].includes(c) ? '⛈️'
+                : [71, 73, 75, 85, 86].includes(c) ? '❄️'
+                : [45, 48].includes(c) ? '🌫️'
+                : [1, 2, 3].includes(c) ? '⛅'
+                : '☀️';
+            $('deviceWeatherChip').textContent = `${icon} ${data.weather.temp}°C`;
         }
         if (data.verse && $('dailyVerseText')) {
             $('dailyVerseText').textContent = data.verse;
@@ -1503,7 +1501,7 @@ function speakFamilyMessage(msgText) {
     updateClockAndGreeting();
     setInterval(updateClockAndGreeting, 15000);
 
-    console.log('✅ NENNO KIN + MediClock iniciado - Sistema activo');
+    console.log('✅ NENNO KIN iniciado - Sistema activo');
 };
 
 if ($('tabNuevo')) $('tabNuevo').onclick = () => cambiarPestaña('nuevo');
@@ -1565,21 +1563,6 @@ photoZone.onclick = () => {
     };
     input.click();
 };
-
-$('settingsToggle').onclick = () => {
-    const panel = $('settingsPanel');
-    const arrow = $('settingsArrow');
-    panel.classList.toggle('open');
-    arrow.classList.toggle('open');
-};
-
-volSlider.oninput = function () {
-    volValue.textContent = Math.round(this.value * 100) + '%';
-    saveConfig();
-};
-
-sonidoOn.onchange = saveConfig;
-vozOn.onchange = saveConfig;
 
 $('addBtn').onclick = () => {
     const n = upper(nombre.value);
@@ -1713,21 +1696,6 @@ $('testBtn').onclick = (e) => {
 
     console.log('🧪 Probando alarma con:', testMedicamentos);
     showAlert();
-};
-
-$('testSound').onclick = async (e) => {
-    if (e) e.stopPropagation();
-    if (!sonidoOn.checked) {
-        showToast('Sonido apagado', 'Activa "Sonido de alarma" primero', 'warning');
-        return;
-    }
-
-    console.log('🎺 Probando fanfarria de trompeta...');
-    try {
-        await playTrumpetFanfare(getConfiguredVolume());
-    } catch (err) {
-        console.error('Error probando sonido:', err);
-    }
 };
 
 $('cancelAddTime').onclick = () => {
@@ -1951,7 +1919,7 @@ function updateNextDoseCard() {
         nameEl.textContent = 'Sin tomas programadas';
         subEl.textContent = 'Toca "Agregar" abajo para registrar tu primera medicina';
         if (nextMedEl) nextMedEl.textContent = 'Sin tomas';
-        if (ecoSummaryEl) ecoSummaryEl.textContent = 'MediClock · Sin tomas pendientes';
+        if (ecoSummaryEl) ecoSummaryEl.textContent = 'Alarmas · Sin avisos pendientes';
         return;
     }
 
@@ -1967,7 +1935,7 @@ function updateNextDoseCard() {
             ? `💊 ${next.hora} · ${sameTimeCount} medicinas`
             : `💊 ${next.hora} · ${next.nombre}`;
     }
-    if (ecoSummaryEl) ecoSummaryEl.textContent = `MediClock · Próxima: ${next.hora} (${next.nombre})`;
+    if (ecoSummaryEl) ecoSummaryEl.textContent = `Alarmas · Próxima: ${next.hora} (${next.nombre})`;
 }
 
 const shareShortcutBtn = document.getElementById('shareShortcutBtn');
@@ -1979,9 +1947,9 @@ if (shareShortcutBtn) {
         const currentMeds = JSON.parse(localStorage.getItem('medsMC2') || '{}');
         const entries = Object.values(currentMeds);
         let lines = [];
-        lines.push('💊 *MediClock — Tus horarios de medicación*');
+        lines.push('⏰ *NENNO KIN — Tus alarmas programadas*');
         lines.push('');
-        lines.push('1️⃣ *Instala MediClock en tu iPhone:*');
+        lines.push('1️⃣ *Instala NENNO KIN en tu iPhone:*');
         lines.push('Abre este enlace en Safari, toca *Compartir* (cuadrado con flecha) y elige *"Añadir a pantalla de inicio"*:');
         lines.push(appLink);
         lines.push('');
