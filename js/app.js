@@ -212,11 +212,11 @@ function showLockScreenNotification() {
 
     try {
         const pacientes = [...new Set(medsActuales.map(m => m.paciente))];
-        let title = '⏰ NENNO KIN · Alarma';
+        let title = 'Alarma';
         let body = `Hola. Es hora de tu aviso programado.`;
 
         if (pacientes.length === 1) {
-            title = `⏰ Alarma para ${upper(pacientes[0])}`;
+            title = `Alarma para ${upper(pacientes[0])}`;
         }
 
         // Enviar mensaje al Service Worker para que él muestre la notificación

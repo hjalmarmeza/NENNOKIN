@@ -1,4 +1,4 @@
-// NENNO KIN Service Worker v20261229x
+// NENNO KIN Service Worker v20261229y
 self.addEventListener('install', event => {
   self.skipWaiting();
   console.log('Service Worker instalado');
@@ -61,7 +61,7 @@ self.addEventListener('push', event => {
     icon: './assets/neno-icon.png',
     badge: './assets/neno-icon.png',
     vibrate: [250, 120, 250, 120, 400],
-    tag: 'mediclock-alarm-' + (data.time || 'now'),
+    tag: 'nenno-kin-' + (data.time || 'now'),
     requireInteraction: true,
     renotify: true,
     silent: false,

@@ -623,7 +623,7 @@ async def scheduler_loop() -> None:
                                 await push_to_code(
                                     code,
                                     {
-                                        "title": f"⏰ Alarma NENNO KIN ({p12_now})",
+                                        "title": f"Alarma · {p12_now}",
                                         "body": body_text,
                                         "time": clock["hhmm"],
                                         "meds": due,
@@ -648,8 +648,8 @@ async def scheduler_loop() -> None:
                         await push_to_code(
                             code,
                             {
-                                "title": f"⚠️ Alarma sin confirmar ({t12})",
-                                "body": f"{ms['nombre']} ({ms['cantidad']} {'pastilla' if ms['cantidad'] == 1 else 'pastillas'}) lleva 15 min pendiente en NENNO KIN.",
+                                "title": "Aviso pendiente",
+                                "body": f"{ms['nombre']} ({ms['cantidad']} {'pastilla' if ms['cantidad'] == 1 else 'pastillas'}) · {t12} lleva 15 min sin confirmar.",
                                 "time": ms["h"],
                                 "meds": [],
                             },
@@ -677,8 +677,8 @@ async def scheduler_loop() -> None:
                             await push_to_code(
                                 code,
                                 {
-                                    "title": "🟡 Sin actividad matinal en NENNO KIN",
-                                    "body": f"No se detectó movimiento ni toques hoy antes de las {t12_limit}.",
+                                    "title": "Sin actividad hoy",
+                                    "body": f"No se detectó movimiento ni toques antes de las {t12_limit}.",
                                     "time": f"{inact_h:02d}:00",
                                     "meds": [],
                                 },
@@ -698,7 +698,7 @@ async def scheduler_loop() -> None:
                                 await push_to_code(
                                     code,
                                     {
-                                        "title": "🎂 Fecha especial hoy · NENNO KIN",
+                                        "title": "Fecha especial hoy",
                                         "body": titles,
                                         "time": "09:00",
                                         "meds": [],
@@ -721,7 +721,7 @@ async def scheduler_loop() -> None:
                             await push_to_code(
                                 code,
                                 {
-                                    "title": "🏠 Cuidado del hogar · 12:30 PM" if period_key == "midday" else "🌙 Revisión nocturna · 10:00 PM",
+                                    "title": "Cuidado del hogar" if period_key == "midday" else "Revisión nocturna",
                                     "body": phrase,
                                     "time": clock["hhmm"],
                                     "meds": [],
@@ -1080,8 +1080,8 @@ async def trigger_callme(code: str):
     res = await push_to_code(
         code,
         {
-            "title": "👋 Llámame cuando puedas",
-            "body": "Tu familiar tocó NENNO KIN para pedirte que le llames cuando tengas un momento.",
+            "title": "Aviso de llamada",
+            "body": "Tu familiar pide que le llames cuando puedas.",
             "time": get_local_clock()["hhmm"],
             "meds": [],
         },
@@ -1167,8 +1167,8 @@ async def trigger_sos(code: str):
     res = await push_to_code(
         code,
         {
-            "title": "🚨 ¡ALERTA SOS EN NENNO KIN!",
-            "body": "Se ha pulsado el botón SOS en el dispositivo. Por favor llama ahora.",
+            "title": "ALERTA SOS",
+            "body": "Botón SOS activado. Por favor, llama de inmediato.",
             "time": get_local_clock()["hhmm"],
             "meds": [],
         },
@@ -1368,12 +1368,12 @@ async def push_test(code: str):
             for m in meds_arr
         )
         if meds_arr
-        else "Tus avisos de NENNO KIN están activos en este dispositivo."
+        else "Avisos activos y conectados en este móvil."
     )
     res = await push_to_code(
         code,
         {
-            "title": "💊 NENNO KIN · Aviso de prueba",
+            "title": "Aviso de prueba",
             "body": body_text,
             "time": get_local_clock(tz)["hhmm"],
             "meds": meds_arr,
