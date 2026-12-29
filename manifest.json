@@ -13,7 +13,7 @@
       "type": "image/svg+xml"
     },
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/1237/1237460.png",
+      "src": "./assets/neno-icon.png",
       "sizes": "512x512",
       "type": "image/png"
     }

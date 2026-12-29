@@ -9,14 +9,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F7F5F0">
     <link rel="manifest" href="./manifest.json">
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1237/1237460.png">
+    <link rel="icon" type="image/svg+xml" href="./assets/neno-logo.svg">
+    <link rel="apple-touch-icon" href="./assets/neno-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
 
     <script src="js/sw-register.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261229j">
+    <link rel="stylesheet" href="css/style.css?v=20261229v">
 </head>
 
 <body>
@@ -25,12 +26,21 @@
         <header class="header">
             <div class="header-brand">
                 <div class="brand-lockup">
-                    <div class="brand-mark" aria-hidden="true">
+                    <div class="brand-mark" id="brandLogoMark" role="button" tabindex="0" title="NENNO KIN · Toca para saludar">
                         <svg width="44" height="44" viewBox="0 0 120 120" fill="none">
                             <rect x="4" y="4" width="112" height="112" rx="28" fill="#112A24"/>
-                            <path d="M28 73C28 53.67 42.33 38 60 38C77.67 38 92 53.67 92 73" stroke="#F7F4EC" stroke-width="9" stroke-linecap="round"/>
-                            <circle cx="60" cy="67" r="9.5" fill="#DFC69B"/>
-                            <rect x="34" y="83" width="52" height="7" rx="3.5" fill="#DFC69B" fill-opacity="0.88"/>
+                            <g class="brand-horizon">
+                                <path d="M28 73C28 53.67 42.33 38 60 38C77.67 38 92 53.67 92 73" stroke="#F7F4EC" stroke-width="9" stroke-linecap="round"/>
+                                <circle cx="60" cy="67" r="9.5" fill="#DFC69B"/>
+                                <rect x="34" y="83" width="52" height="7" rx="3.5" fill="#DFC69B" fill-opacity="0.88"/>
+                            </g>
+                            <g class="brand-face">
+                                <circle class="brand-eye-left" cx="43" cy="52" r="6.5" fill="#F7F4EC"/>
+                                <circle class="brand-eye-right" cx="77" cy="52" r="6.5" fill="#F7F4EC"/>
+                                <path class="brand-wink-right" d="M69 52C73 46.5 81 46.5 85 52" stroke="#F7F4EC" stroke-width="6.5" stroke-linecap="round"/>
+                                <path class="brand-joy-left" d="M35 53C39 46.5 47 46.5 51 53" stroke="#F7F4EC" stroke-width="6.5" stroke-linecap="round"/>
+                                <path class="brand-smile" d="M40 72C46 84 74 84 80 72" stroke="#DFC69B" stroke-width="8" stroke-linecap="round"/>
+                            </g>
                         </svg>
                     </div>
                     <div>
@@ -54,11 +64,15 @@
                         <span class="device-date-top" id="deviceDateSub">---</span>
                     </div>
 
-                    <!-- Centro limpio: Hora gigante + Clima grande debajo -->
+                    <!-- Centro limpio: Hora 12h + AM/PM + Clima de ciudad real -->
                     <div class="device-center-stage">
                         <div class="device-clock-only" id="deviceClockView">
-                            <div class="device-big-time" id="deviceBigTime">--:--</div>
-                            <div class="device-weather-hero" id="deviceWeatherChip">☀️ --°C</div>
+                            <div class="device-time-wrap">
+                                <span class="device-big-time" id="deviceBigTime">--:--</span>
+                                <span class="device-ampm" id="deviceAmPm"></span>
+                            </div>
+                            <div class="device-weather-hero" id="deviceWeatherChip"><svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#FBBF24"/><line x1="12" y1="2.5" x2="12" y2="4.8"/><line x1="12" y1="19.2" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="4.8" y2="12"/><line x1="19.2" y1="12" x2="21.5" y2="12"/></svg><span>--°C</span></div>
+                            <div class="device-city-sub" id="deviceCityLabel"></div>
                         </div>
 
                         <!-- Overlay animado de Gestos Premium (aparece automáticamente cada 30 min y desaparece) -->
@@ -73,11 +87,58 @@
 
                         <!-- Overlay de Mensaje Familiar en vivo -->
                         <div class="device-msg-overlay" id="deviceMsgOverlay" aria-hidden="true">
-                            <div class="device-msg-badge">💌 Mensaje</div>
+                            <div class="device-msg-badge"><svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>Mensaje</span></div>
                             <div class="device-msg-text" id="deviceMsgText"></div>
                             <div class="device-msg-actions">
-                                <button class="device-msg-speak" id="deviceMsgSpeakBtn" type="button">🔊 Escuchar</button>
-                                <button class="device-msg-ok" id="deviceMsgOkBtn" type="button">✓ Leído</button>
+                                <button class="device-msg-speak" id="deviceMsgSpeakBtn" type="button"><svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span>Escuchar</span></button>
+                                <button class="device-msg-ok" id="deviceMsgOkBtn" type="button"><svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Leído</span></button>
+                            </div>
+                        </div>
+
+                        <!-- Overlay de Temporizador rápido en pantalla de 1.83" -->
+                        <div class="device-timer-overlay" id="deviceTimerOverlay" aria-hidden="true">
+                            <div class="device-timer-badge" id="deviceTimerBadge"><svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg><span>TEMPORIZADOR</span></div>
+                            <div class="device-timer-presets" id="deviceTimerPresets">
+                                <button class="device-timer-preset" data-mins="5" type="button">5 min</button>
+                                <button class="device-timer-preset" data-mins="15" type="button">15 min</button>
+                                <button class="device-timer-preset" data-mins="30" type="button">30 min</button>
+                                <button class="device-timer-close" id="deviceTimerCloseBtn" type="button">Cerrar</button>
+                            </div>
+                            <div class="device-timer-running" id="deviceTimerRunning">
+                                <div class="device-timer-countdown" id="deviceTimerCountdown">15:00</div>
+                                <button class="device-timer-action" id="deviceTimerActionBtn" type="button">Cancelar</button>
+                            </div>
+                        </div>
+
+                        <!-- Carrusel Premium 1 función por pantalla dentro del reloj 1.83" -->
+                        <div class="device-menu-overlay" id="deviceMenuOverlay" aria-hidden="true">
+                            <div class="device-menu-head">
+                                <div class="device-carousel-dots" id="deviceCarouselDots">
+                                    <span class="carousel-dot active"></span>
+                                    <span class="carousel-dot"></span>
+                                    <span class="carousel-dot"></span>
+                                    <span class="carousel-dot"></span>
+                                    <span class="carousel-dot carousel-dot-sos"></span>
+                                </div>
+                                <button class="device-menu-back" id="deviceMenuBackBtn" type="button" title="Volver al reloj"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                            </div>
+
+                            <div class="device-carousel-stage">
+                                <button class="carousel-nav-btn" id="carouselPrevBtn" type="button" aria-label="Anterior"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                                <div class="carousel-card" id="deviceCarouselCard">
+                                    <div class="carousel-card-icon" id="carouselCardIcon"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="rgba(251,191,36,0.22)"/><line x1="12" y1="2.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21.5" y2="12"/><line x1="5.3" y1="5.3" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="18.7" y2="18.7"/><line x1="18.7" y1="5.3" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="5.3" y2="18.7"/></svg></div>
+                                    <div class="carousel-card-title" id="carouselCardTitle">Resumen del día</div>
+                                    <div class="carousel-card-sub" id="carouselCardSub">O di «Hola NENNO»</div>
+                                </div>
+                                <button class="carousel-nav-btn" id="carouselNextBtn" type="button" aria-label="Siguiente"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+                            </div>
+
+                            <div class="carousel-action-wrap">
+                                <button class="carousel-primary-btn" id="carouselActionBtn" type="button">Escuchar ahora</button>
+                                <button class="carousel-sos-hold-btn" id="deviceSosHoldBtn" type="button">
+                                    <span class="sos-hold-fill" id="sosHoldFill"></span>
+                                    <span class="sos-hold-label" id="sosHoldLabel">Mantén 2s para SOS</span>
+                                </button>
                             </div>
                         </div>
 
@@ -89,7 +150,7 @@
                             </div>
                             <div class="device-med-name" id="deviceMedName">LOSARTÁN</div>
                             <div class="device-med-qty" id="deviceMedQty">1 pastilla</div>
-                            <button class="device-med-btn" id="deviceMedConfirmBtn" type="button">✓ Ya la tomé</button>
+                            <button class="device-med-btn" id="deviceMedConfirmBtn" type="button"><svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Ya la tomé</span></button>
                         </div>
                     </div>
 
@@ -100,10 +161,13 @@
 
                 <!-- Acciones rápidas sobre el dispositivo -->
                 <div class="device-quick-controls">
-                    <button class="chip-btn" id="summaryBtn" type="button">☀️ Resumen</button>
-                    <button class="chip-btn" id="flashlightBtn" type="button">🔦 Linterna</button>
-                    <button class="chip-btn chip-btn-sos" id="sosTestBtn" type="button">🚨 SOS</button>
+                    <button class="chip-btn" id="summaryBtn" type="button"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22"/><line x1="2" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"/><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="17.3" y2="6.7"/><line x1="6.7" y1="17.3" x2="4.9" y2="19.1"/></svg><span>Resumen</span></button>
+                    <button class="chip-btn" id="timerBtn" type="button"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg><span>Timer</span></button>
+                    <button class="chip-btn" id="flashlightBtn" type="button"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/></svg><span>Linterna</span></button>
+                    <button class="chip-btn" id="callMeBtn" type="button"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Llámame</span></button>
+                    <button class="chip-btn chip-btn-sos" id="sosTestBtn" type="button"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>SOS</span></button>
                 </div>
+                <p class="device-hardware-hint">Toca la pantalla para ver el carrusel · Di «Hola NENNO» para tu resumen · Botón lateral: 1 toque = Linterna · 3s = SOS</p>
             </section>
 
             <!-- Selector rápido de Carátula -->
@@ -112,8 +176,8 @@
                     <span class="eco-label">Carátula del dispositivo</span>
                 </div>
                 <select id="deviceThemeSelect" class="form-input">
-                    <option value="dia">🌿 Día</option>
-                    <option value="nocturno">🌙 Nocturno</option>
+                    <option value="dia">Día · Arena cálida</option>
+                    <option value="nocturno">Nocturno · OLED azul</option>
                 </select>
                 <div class="accent-row">
                     <span class="eco-label">Color de reloj y texto</span>
@@ -133,7 +197,7 @@
             <section class="card eco-card">
                 <div class="eco-card-head">
                     <span class="eco-label">Versículo del día</span>
-                    <button class="text-action" id="readVerseBtn" type="button">🗣️ Escuchar</button>
+                    <button class="text-action" id="readVerseBtn" type="button"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>Escuchar</span></button>
                 </div>
                 <p class="verse-text" id="dailyVerseText">Cargando versículo del día...</p>
             </section>
@@ -145,9 +209,38 @@
                     <span class="eco-label" id="msgCharCount">0 / 40</span>
                 </div>
                 <div class="sync-code-wrap">
-                    <input type="text" id="familyMsgInput" class="form-input sync-input" placeholder="Ej: Buenos días Mamá ❤️" maxlength="40" autocomplete="off">
+                    <input type="text" id="familyMsgInput" class="form-input sync-input" placeholder="Ej: Buenos días Mamá" maxlength="40" autocomplete="off">
                     <button class="btn btn-primary sync-copy-btn" id="sendFamilyMsgBtn" type="button">Enviar</button>
                 </div>
+            </section>
+
+            <!-- Cumpleaños y fechas especiales -->
+            <section class="card eco-card">
+                <div class="eco-card-head">
+                    <span class="eco-label eco-label-row"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="#8A6F43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg><span>Cumpleaños y fechas especiales</span></span>
+                </div>
+                <div class="dates-form">
+                    <input type="text" id="dateTitleInput" class="form-input" placeholder="Ej: Cumpleaños de Mamá" maxlength="50" autocomplete="off">
+                    <div class="dates-select-row">
+                        <select id="dateMonthSelect" class="form-input" aria-label="Mes">
+                            <option value="01">Enero</option>
+                            <option value="02">Febrero</option>
+                            <option value="03">Marzo</option>
+                            <option value="04">Abril</option>
+                            <option value="05">Mayo</option>
+                            <option value="06">Junio</option>
+                            <option value="07">Julio</option>
+                            <option value="08">Agosto</option>
+                            <option value="09">Septiembre</option>
+                            <option value="10">Octubre</option>
+                            <option value="11">Noviembre</option>
+                            <option value="12">Diciembre</option>
+                        </select>
+                        <select id="dateDaySelect" class="form-input" aria-label="Día"></select>
+                        <button class="btn btn-primary sync-copy-btn" id="saveDateBtn" type="button">Añadir</button>
+                    </div>
+                </div>
+                <div class="special-dates-list" id="specialDatesList"></div>
             </section>
 
             <!-- Acceso directo a Alarmas -->
@@ -268,14 +361,57 @@
 
                 <div class="settings-panel open" id="settingsPanel">
                     <div class="sync-row">
+                        <label class="form-label" for="citySearchInput" style="margin-bottom: 0.35rem;">Ciudad del dispositivo (clima y hora)</label>
+                        <div class="sync-code-wrap">
+                            <input type="text" id="citySearchInput" class="form-input sync-input" placeholder="Ej: Valencia, Lima, Madrid..." autocomplete="off">
+                            <button class="btn btn-secondary sync-copy-btn" id="citySearchBtn" type="button">Buscar</button>
+                        </div>
+                        <div class="city-results" id="cityResults"></div>
+                        <button class="btn btn-secondary btn-full btn-icon-row" id="detectLocationBtn" type="button" style="margin-top: 0.55rem;"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Usar mi ubicación actual</span></button>
+                        <small class="switch-hint" id="locationStatus" style="margin-top: 0.35rem;">Detectando ciudad...</small>
+                    </div>
+
+                    <div class="sync-row">
                         <label class="form-label" style="margin-bottom: 0.35rem;">Avisos con pantalla bloqueada (iPhone)</label>
-                        <button class="btn btn-primary btn-full" id="enablePushBtn" type="button">
-                            <span>🔔 Activar avisos en este celular</span>
+                        <button class="btn btn-primary btn-full btn-icon-row" id="enablePushBtn" type="button">
+                            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            <span>Activar avisos en este celular</span>
                         </button>
-                        <button class="btn btn-secondary btn-full" id="testPushBtn" type="button" style="margin-top: 0.55rem;">
-                            <span>📨 Enviar notificación de prueba</span>
+                        <button class="btn btn-secondary btn-full btn-icon-row" id="testPushBtn" type="button" style="margin-top: 0.55rem;">
+                            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                            <span>Enviar notificación de prueba</span>
                         </button>
                         <small class="switch-hint" id="pushStatus" style="margin-top: 0.4rem;"></small>
+                    </div>
+
+                    <div class="sync-row">
+                        <label class="form-label" style="margin-bottom: 0.25rem;">Seguimiento de alarmas sin confirmar</label>
+                        <small class="switch-hint eco-label-row" style="color: var(--success, #15803D); font-weight: 600;"><svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Activo automáticamente: si pasan 15 min sin confirmar una alarma en el reloj, recibirás un aviso en tu móvil.</span></small>
+                    </div>
+
+                    <div class="sync-row">
+                        <label class="form-label" for="inactivitySelect" style="margin-bottom: 0.35rem;">Alerta si no hay actividad matinal (opcional)</label>
+                        <select id="inactivitySelect" class="form-input">
+                            <option value="0" selected>Desactivada (recomendado)</option>
+                            <option value="10">Avisar si no hay actividad a las 10:00 AM</option>
+                            <option value="11">Avisar si no hay actividad a las 11:00 AM</option>
+                            <option value="12">Avisar si no hay actividad a las 12:00 PM</option>
+                        </select>
+                        <small class="switch-hint" style="margin-top: 0.35rem;">Opcional: solo avisa si no se detecta presencia ni toques en toda la mañana.</small>
+                    </div>
+
+                    <div class="sync-row">
+                        <div class="safety-toggle-head">
+                            <div>
+                                <label class="form-label" for="homeCareToggle" style="margin-bottom: 0.15rem;">Aviso diario de cuidado del hogar</label>
+                                <small class="switch-hint">Frases amables distintas cada día: cocina/horno (12:30 PM) y revisión nocturna (10:00 PM)</small>
+                            </div>
+                            <input type="checkbox" id="homeCareToggle" class="safety-checkbox" checked>
+                        </div>
+                        <div class="homecare-preview-row">
+                            <button class="btn btn-secondary homecare-preview-btn btn-icon-row" id="testHomeCareMiddayBtn" type="button"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22"/><line x1="2" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22" y2="12"/></svg><span>Ejemplo 12:30 PM</span></button>
+                            <button class="btn btn-secondary homecare-preview-btn btn-icon-row" id="testHomeCareNightBtn" type="button"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Ejemplo 10:00 PM</span></button>
+                        </div>
                     </div>
 
                     <div class="sync-row">
@@ -295,7 +431,7 @@
                     </div>
 
                     <div class="legal-footer-link">
-                        <a href="./terminos.html" class="text-action">📜 Términos, Condiciones y Exención Legal</a>
+                        <a href="./terminos.html" class="text-action"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Términos, Condiciones y Exención Legal</span></a>
                         <small class="switch-hint" id="consentStatusText" style="margin-top: 0.35rem;"></small>
                     </div>
                 </div>
@@ -320,33 +456,6 @@
     </nav>
 
     <!-- Modals -->
-    <div class="modal-bg" id="alertModal">
-        <div class="modal">
-            <div class="modal-body">
-                <div class="alert-modal-content">
-                    <div class="alert-header">
-                        <div class="alert-clock-icon">⏰</div>
-                        <div class="alert-greeting">
-                            <div class="alert-greeting-text" id="alertGreeting">Hora de medicación</div>
-                            <div class="alert-time-display" id="alertTimeDisplay">00:00</div>
-                        </div>
-                    </div>
-
-                    <h2 class="alert-title">Es hora de tu medicación</h2>
-                    <div class="alert-medications-list" id="alertMedicationsList"></div>
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <p class="modal-total" id="alertTotal">Total: 0 medicamentos (0 unidades)</p>
-                <div class="btn-group">
-                    <button class="btn btn-danger" id="alertClose">Posponer</button>
-                    <button class="btn btn-success" id="alertTake">✓ Ya la tomé</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <div class="modal-bg" id="detailModal">
         <div class="modal">
             <div class="modal-body">
@@ -474,7 +583,7 @@
 
     <audio id="audio" preload="auto" loop></audio>
 
-    <script src="js/app.js?v=20261229j"></script>
+    <script src="js/app.js?v=20261229v"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

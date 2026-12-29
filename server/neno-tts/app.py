@@ -9,6 +9,7 @@ import re
 import sqlite3
 import subprocess
 import time
+import uuid
 import wave
 from collections import OrderedDict
 from contextlib import asynccontextmanager
@@ -63,6 +64,7 @@ voice_model: Optional[PiperVoice] = None
 synth_lock = asyncio.Lock()
 cache_index: OrderedDict[str, float] = OrderedDict()
 weather_cache: Dict[str, tuple[float, Optional[dict]]] = {}
+ip_geo_cache: Dict[str, tuple[float, Optional[dict]]] = {}
 verses_list: List[str] = FALLBACK_VERSES
 vapid_keys: Dict[str, str] = {}
 push_task: Optional[asyncio.Task] = None
@@ -92,7 +94,25 @@ def init_db() -> None:
             """CREATE TABLE IF NOT EXISTS device_prefs (
                 code TEXT PRIMARY KEY,
                 theme TEXT NOT NULL DEFAULT 'dia',
-                accent TEXT NOT NULL DEFAULT 'auto'
+                accent TEXT NOT NULL DEFAULT 'auto',
+                city TEXT,
+                lat REAL,
+                lon REAL,
+                tz TEXT
+            )"""
+        )
+        for col_def in ("city TEXT", "lat REAL", "lon REAL", "tz TEXT", "inactivity_hour INTEGER DEFAULT 0", "last_activity_at REAL", "last_inactivity_alert_date TEXT", "home_care_enabled INTEGER DEFAULT 1"):
+            try:
+                conn.execute(f"ALTER TABLE device_prefs ADD COLUMN {col_def}")
+            except sqlite3.OperationalError:
+                pass
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS special_dates (
+                id TEXT PRIMARY KEY,
+                code TEXT NOT NULL,
+                title TEXT NOT NULL,
+                mmdd TEXT NOT NULL,
+                created_at TEXT NOT NULL
             )"""
         )
         conn.execute(
@@ -222,16 +242,48 @@ async def push_to_code(code: str, payload_obj: dict) -> dict:
 # ---------------------------------------------------------------------------
 # Clock, Verses, Weather & Summary
 # ---------------------------------------------------------------------------
+def format_12h_parts(hour24: int, minute: int) -> dict:
+    ampm = "AM" if hour24 < 12 else "PM"
+    h12 = hour24 % 12
+    if h12 == 0:
+        h12 = 12
+    hhmm12 = f"{h12}:{minute:02d}"
+    return {"hhmm12": hhmm12, "ampm": ampm, "time12": f"{hhmm12} {ampm}"}
+
+
+def spoken_time_12h(hhmm: str) -> str:
+    try:
+        h, m = map(int, hhmm.split(":")[:2])
+    except Exception:
+        return hhmm
+    h12 = h % 12 or 12
+    if h == 0:
+        period = "de la madrugada"
+    elif h < 12:
+        period = "de la mañana"
+    elif h == 12:
+        period = "del mediodía"
+    elif h < 20:
+        period = "de la tarde"
+    else:
+        period = "de la noche"
+    if m == 0:
+        return f"{h12} en punto {period}"
+    return f"{h12} y {m} {period}"
+
+
 def get_local_clock(tz_name: str = "Europe/Madrid") -> dict:
     try:
         tz = ZoneInfo(tz_name or "Europe/Madrid")
     except Exception:
         tz = ZoneInfo("Europe/Madrid")
     now = datetime.now(tz)
+    p12 = format_12h_parts(now.hour, now.minute)
     return {
         "date": now.strftime("%Y-%m-%d"),
         "hhmm": now.strftime("%H:%M"),
         "minutes": now.hour * 60 + now.minute,
+        **p12,
     }
 
 
@@ -292,6 +344,37 @@ def get_daily_verse(date_str: Optional[str] = None) -> str:
     return verses_list[day_of_year % len(verses_list)]
 
 
+async def get_ip_location(client_ip: str) -> Optional[dict]:
+    ip = (client_ip or "").split(",")[0].strip()
+    if not ip or ip.startswith(("127.", "10.", "192.168.", "172.", "::1")):
+        return None
+    cached = ip_geo_cache.get(ip)
+    now = time.time()
+    if cached and (now - cached[0]) < 21600:
+        return cached[1]
+    try:
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            res = await client.get(
+                f"http://ip-api.com/json/{ip}?fields=status,city,country,lat,lon,timezone&lang=es"
+            )
+            if res.status_code == 200:
+                d = res.json()
+                if d.get("status") == "success" and d.get("lat") is not None:
+                    city_label = f"{d['city']}, {d['country']}" if d.get("city") and d.get("country") else (d.get("city") or "Tu ciudad")
+                    val = {
+                        "city": city_label,
+                        "lat": float(d["lat"]),
+                        "lon": float(d["lon"]),
+                        "tz": d.get("timezone") or "Europe/Madrid",
+                    }
+                    ip_geo_cache[ip] = (now, val)
+                    return val
+    except Exception:
+        pass
+    ip_geo_cache[ip] = (now, None)
+    return None
+
+
 async def get_weather(lat: float = 40.4168, lon: float = -3.7038) -> Optional[dict]:
     key = f"{lat:.2f},{lon:.2f}"
     cached = weather_cache.get(key)
@@ -343,10 +426,40 @@ def describe_weather_and_advice(weather: Optional[dict]) -> str:
     return f"{t} grados y {sky}; {advice}"
 
 
-def build_daily_summary(code: str, clock: dict, weather: Optional[dict], meds_list: list, verse: str) -> str:
+HOME_CARE_MIDDAY = [
+    "Al terminar de cocinar, confirma con calma que los fuegos y el horno estén bien apagados.",
+    "Un vistazo rápido a la cocina: asegúrate de que hornillas y cafetera queden desconectadas.",
+    "Cuida tu hogar con tranquilidad: revisa que no quede nada encendido en la cocina tras el almuerzo.",
+]
+
+HOME_CARE_NIGHT = [
+    "Antes de descansar, da un vistazo rápido para confirmar que la cocina y estufas estén apagadas.",
+    "Hora de dormir tranquilo: verifica que hornillas, planchas y gas queden bien cerrados.",
+    "Buenas noches. Antes de acostarte, revisa que no quede ningún artefacto encendido en casa.",
+]
+
+
+def get_special_dates_for_code(code: str, mmdd: Optional[str] = None) -> List[dict]:
+    with get_conn() as conn:
+        if mmdd:
+            rows = conn.execute(
+                "SELECT id, title, mmdd, created_at FROM special_dates WHERE code = ? AND mmdd = ? ORDER BY created_at ASC",
+                (code, mmdd),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id, title, mmdd, created_at FROM special_dates WHERE code = ? ORDER BY mmdd ASC, created_at ASC",
+                (code,),
+            ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def build_daily_summary(code: str, clock: dict, weather: Optional[dict], meds_list: list, verse: str, city: Optional[str] = None) -> str:
     hour = clock["minutes"] // 60
     greeting = "Buenos días" if hour < 12 else "Buenas tardes" if hour < 20 else "Buenas noches"
-    intro = "Hoy empezamos el día con" if hour < 12 else "En este momento tenemos"
+    city_only = city.split(",")[0].strip() if city else ""
+    in_city = f" en {city_only}" if city_only else ""
+    intro = f"Hoy empezamos el día{in_city} con" if hour < 12 else f"En este momento tenemos{in_city}"
     farewell = (
         "¡Que tengas un maravilloso día!"
         if hour < 12
@@ -391,19 +504,25 @@ def build_daily_summary(code: str, clock: dict, weather: Optional[dict], meds_li
         elif hour < 12:
             n = len(pending_slots)
             med_text = (
-                f"Tenemos para este día {n} {'toma de medicina' if n == 1 else 'tomas de medicina'}, "
-                f"empezando a las {pending_slots[0]['h']} con {pending_slots[0]['nombre']}. "
+                f"Tenemos para este día {n} {'alarma programada' if n == 1 else 'alarmas programadas'}, "
+                f"empezando a las {spoken_time_12h(pending_slots[0]['h'])} con {pending_slots[0]['nombre']}. "
             )
         else:
             n = len(pending_slots)
             med_text = (
-                f"Te {'queda 1 toma pendiente' if n == 1 else f'quedan {n} tomas pendientes'} para hoy: "
-                f"la próxima es a las {pending_slots[0]['h']}, {pending_slots[0]['nombre']}. "
+                f"Te {'queda 1 alarma pendiente' if n == 1 else f'quedan {n} alarmas pendientes'} para hoy: "
+                f"la próxima es a las {spoken_time_12h(pending_slots[0]['h'])}, {pending_slots[0]['nombre']}. "
             )
+
+    today_dates = get_special_dates_for_code(code, clock["date"][5:10])
+    dates_text = ""
+    if today_dates:
+        titles = " y ".join(d["title"] for d in today_dates)
+        dates_text = f"¡Hoy celebramos una fecha especial: {titles}! "
 
     parts = verse.split(" — ")
     verse_spoken = f"{parts[1]}: {parts[0]}" if len(parts) == 2 else verse
-    return f"{greeting}. Son las {clock['hhmm']}. {intro} {describe_weather_and_advice(weather)}. {med_text}El versículo del día es {verse_spoken} {farewell}"
+    return f"{greeting}. Son las {spoken_time_12h(clock['hhmm'])}. {dates_text}{intro} {describe_weather_and_advice(weather)}. {med_text}El versículo del día es {verse_spoken} {farewell}"
 
 
 # ---------------------------------------------------------------------------
@@ -429,52 +548,177 @@ async def scheduler_loop() -> None:
                     sync_row = conn.execute(
                         "SELECT meds_json, tz FROM sync_records WHERE code = ?", (code,)
                     ).fetchone()
-                if not sync_row:
-                    continue
-
-                meds_dict = json.loads(sync_row["meds_json"])
-                clock = get_local_clock(sync_row["tz"])
-                due = []
-                for med_id, m in meds_dict.items():
-                    for slot in m.get("horas", []):
-                        if slot.get("h") == clock["hhmm"]:
-                            due.append(
-                                {
-                                    "id": med_id,
-                                    "nombre": m["nombre"],
-                                    "paciente": m.get("paciente", "MAMÁ"),
-                                    "cantidad": slot.get("cant", 1),
-                                }
-                            )
-                if not due:
-                    continue
-
-                sent_key = f"{code}:{clock['date']}:{clock['hhmm']}"
-                with get_conn() as conn:
-                    already = conn.execute(
-                        "SELECT 1 FROM sent_log WHERE sent_key = ?", (sent_key,)
+                    pref_row = conn.execute(
+                        "SELECT tz, inactivity_hour, last_activity_at, last_inactivity_alert_date, home_care_enabled FROM device_prefs WHERE code = ?",
+                        (code,),
                     ).fetchone()
-                    if already:
-                        continue
-                    conn.execute(
-                        "INSERT INTO sent_log (sent_key, expires_at) VALUES (?, ?)",
-                        (sent_key, now_ts + 180),
-                    )
-                    conn.commit()
 
-                body_text = " · ".join(
-                    f"{m['nombre']} ({m['cantidad']} {'pastilla' if m['cantidad'] == 1 else 'pastillas'})"
-                    for m in due
-                )
-                await push_to_code(
-                    code,
-                    {
-                        "title": f"⏰ Hora de medicación ({clock['hhmm']})",
-                        "body": body_text,
-                        "time": clock["hhmm"],
-                        "meds": due,
-                    },
-                )
+                tz_name = (pref_row["tz"] if pref_row and pref_row["tz"] else None) or (sync_row["tz"] if sync_row else "Europe/Madrid")
+                clock = get_local_clock(tz_name)
+
+                # 1) Alarmas puntuales + escalada a los 15 minutos sin confirmar
+                if sync_row:
+                    meds_dict = json.loads(sync_row["meds_json"])
+                    due = []
+                    missed = []
+                    with get_conn() as conn:
+                        conf_rows = conn.execute(
+                            "SELECT dose_time FROM confirmed_doses WHERE code = ? AND dose_date = ?",
+                            (code, clock["date"]),
+                        ).fetchall()
+                    confirmed_set = {r["dose_time"] for r in conf_rows}
+
+                    for med_id, m in meds_dict.items():
+                        for slot in m.get("horas", []):
+                            sh_str = slot.get("h") or ""
+                            if sh_str == clock["hhmm"]:
+                                due.append(
+                                    {
+                                        "id": med_id,
+                                        "nombre": m["nombre"],
+                                        "paciente": m.get("paciente", "MAMÁ"),
+                                        "cantidad": slot.get("cant", 1),
+                                    }
+                                )
+                            elif sh_str and sh_str not in confirmed_set and ":" in sh_str:
+                                try:
+                                    sh, sm = map(int, sh_str.split(":")[:2])
+                                    diff_mins = clock["minutes"] - (sh * 60 + sm)
+                                    if 15 <= diff_mins <= 25:
+                                        missed.append(
+                                            {
+                                                "h": sh_str,
+                                                "nombre": m["nombre"],
+                                                "cantidad": slot.get("cant", 1),
+                                            }
+                                        )
+                                except Exception:
+                                    pass
+
+                    if due:
+                        sent_key = f"{code}:{clock['date']}:{clock['hhmm']}"
+                        with get_conn() as conn:
+                            already = conn.execute(
+                                "SELECT 1 FROM sent_log WHERE sent_key = ?", (sent_key,)
+                            ).fetchone()
+                            if not already:
+                                conn.execute(
+                                    "INSERT INTO sent_log (sent_key, expires_at) VALUES (?, ?)",
+                                    (sent_key, now_ts + 180),
+                                )
+                                conn.commit()
+                                p12_now = format_12h_parts(int(clock["hhmm"][:2]), int(clock["hhmm"][3:5]))["time12"]
+                                body_text = " · ".join(
+                                    f"{m['nombre']} ({m['cantidad']} {'pastilla' if m['cantidad'] == 1 else 'pastillas'})"
+                                    for m in due
+                                )
+                                await push_to_code(
+                                    code,
+                                    {
+                                        "title": f"⏰ Alarma NENNO KIN ({p12_now})",
+                                        "body": body_text,
+                                        "time": clock["hhmm"],
+                                        "meds": due,
+                                    },
+                                )
+
+                    for ms in missed:
+                        missed_key = f"missed:{code}:{clock['date']}:{ms['h']}"
+                        with get_conn() as conn:
+                            already_m = conn.execute(
+                                "SELECT 1 FROM sent_log WHERE sent_key = ?", (missed_key,)
+                            ).fetchone()
+                            if already_m:
+                                continue
+                            conn.execute(
+                                "INSERT INTO sent_log (sent_key, expires_at) VALUES (?, ?)",
+                                (missed_key, now_ts + 86400),
+                            )
+                            conn.commit()
+                        sh, sm = map(int, ms["h"].split(":")[:2])
+                        t12 = format_12h_parts(sh, sm)["time12"]
+                        await push_to_code(
+                            code,
+                            {
+                                "title": f"⚠️ Alarma sin confirmar ({t12})",
+                                "body": f"{ms['nombre']} ({ms['cantidad']} {'pastilla' if ms['cantidad'] == 1 else 'pastillas'}) lleva 15 min pendiente en NENNO KIN.",
+                                "time": ms["h"],
+                                "meds": [],
+                            },
+                        )
+
+                # 2) Pulso de actividad matinal (desactivado por defecto para evitar falsos avisos)
+                if pref_row:
+                    inact_h = pref_row["inactivity_hour"] if pref_row["inactivity_hour"] is not None else 0
+                    last_act = pref_row["last_activity_at"]
+                    last_alert_d = pref_row["last_inactivity_alert_date"]
+                    if inact_h > 0 and last_act and last_alert_d != clock["date"] and (clock["minutes"] // 60) >= inact_h:
+                        try:
+                            tz_obj = ZoneInfo(tz_name)
+                        except Exception:
+                            tz_obj = ZoneInfo("Europe/Madrid")
+                        today_4am_ts = datetime.now(tz_obj).replace(hour=4, minute=0, second=0, microsecond=0).timestamp()
+                        if last_act < today_4am_ts:
+                            with get_conn() as conn:
+                                conn.execute(
+                                    "UPDATE device_prefs SET last_inactivity_alert_date = ? WHERE code = ?",
+                                    (clock["date"], code),
+                                )
+                                conn.commit()
+                            t12_limit = format_12h_parts(inact_h, 0)["time12"]
+                            await push_to_code(
+                                code,
+                                {
+                                    "title": "🟡 Sin actividad matinal en NENNO KIN",
+                                    "body": f"No se detectó movimiento ni toques hoy antes de las {t12_limit}.",
+                                    "time": f"{inact_h:02d}:00",
+                                    "meds": [],
+                                },
+                            )
+
+                # 3) Cumpleaños y fechas especiales (aviso a las 09:00 AM)
+                if clock["hhmm"] == "09:00":
+                    today_dates = get_special_dates_for_code(code, clock["date"][5:10])
+                    if today_dates:
+                        date_key = f"date:{code}:{clock['date']}"
+                        with get_conn() as conn:
+                            already_d = conn.execute("SELECT 1 FROM sent_log WHERE sent_key = ?", (date_key,)).fetchone()
+                            if not already_d:
+                                conn.execute("INSERT INTO sent_log (sent_key, expires_at) VALUES (?, ?)", (date_key, now_ts + 86400))
+                                conn.commit()
+                                titles = " · ".join(d["title"] for d in today_dates)
+                                await push_to_code(
+                                    code,
+                                    {
+                                        "title": "🎂 Fecha especial hoy · NENNO KIN",
+                                        "body": titles,
+                                        "time": "09:00",
+                                        "meds": [],
+                                    },
+                                )
+
+                # 4) Recordatorio diario de cuidado del hogar (12:30 PM y 10:00 PM) con frases rotativas
+                home_care_on = True if (not pref_row or pref_row["home_care_enabled"] is None) else bool(pref_row["home_care_enabled"])
+                if home_care_on and clock["hhmm"] in ("12:30", "22:00"):
+                    period_key = "midday" if clock["hhmm"] == "12:30" else "night"
+                    hc_key = f"homecare:{code}:{clock['date']}:{period_key}"
+                    with get_conn() as conn:
+                        already_hc = conn.execute("SELECT 1 FROM sent_log WHERE sent_key = ?", (hc_key,)).fetchone()
+                        if not already_hc:
+                            conn.execute("INSERT INTO sent_log (sent_key, expires_at) VALUES (?, ?)", (hc_key, now_ts + 86400))
+                            conn.commit()
+                            day_idx = date.fromisoformat(clock["date"]).timetuple().tm_yday
+                            pool = HOME_CARE_MIDDAY if period_key == "midday" else HOME_CARE_NIGHT
+                            phrase = pool[day_idx % len(pool)]
+                            await push_to_code(
+                                code,
+                                {
+                                    "title": "🏠 Cuidado del hogar · 12:30 PM" if period_key == "midday" else "🌙 Revisión nocturna · 10:00 PM",
+                                    "body": phrase,
+                                    "time": clock["hhmm"],
+                                    "meds": [],
+                                },
+                            )
         except asyncio.CancelledError:
             break
         except Exception as exc:
@@ -789,6 +1033,121 @@ async def confirm_dose(code: str, request: Request):
                VALUES (?, ?, ?, ?)""",
             (code, clock["date"], dose_time, time.time() + 86400),
         )
+        conn.execute(
+            """INSERT INTO device_prefs (code, last_activity_at) VALUES (?, ?)
+               ON CONFLICT(code) DO UPDATE SET last_activity_at=excluded.last_activity_at""",
+            (code, time.time()),
+        )
+        conn.commit()
+    return {"ok": True}
+
+
+@app.post("/api/device/{code}/activity")
+async def record_activity(code: str):
+    if not is_valid_code(code):
+        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    now_ts = time.time()
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO device_prefs (code, last_activity_at) VALUES (?, ?)
+               ON CONFLICT(code) DO UPDATE SET last_activity_at=excluded.last_activity_at""",
+            (code, now_ts),
+        )
+        conn.commit()
+    return {"ok": True, "lastActivityAt": now_ts}
+
+
+@app.post("/api/device/{code}/callme")
+async def trigger_callme(code: str):
+    if not is_valid_code(code):
+        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    now_ts = time.time()
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO device_prefs (code, last_activity_at) VALUES (?, ?)
+               ON CONFLICT(code) DO UPDATE SET last_activity_at=excluded.last_activity_at""",
+            (code, now_ts),
+        )
+        conn.commit()
+    res = await push_to_code(
+        code,
+        {
+            "title": "👋 Llámame cuando puedas",
+            "body": "Tu familiar tocó NENNO KIN para pedirte que le llames cuando tengas un momento.",
+            "time": get_local_clock()["hhmm"],
+            "meds": [],
+        },
+    )
+    return {"ok": True, **res}
+
+
+@app.post("/api/safety/{code}")
+async def save_safety_settings(code: str, request: Request):
+    if not is_valid_code(code):
+        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    body = await request.json()
+    with get_conn() as conn:
+        existing = conn.execute(
+            "SELECT inactivity_hour, home_care_enabled FROM device_prefs WHERE code = ?", (code,)
+        ).fetchone()
+        inactivity_hour = existing["inactivity_hour"] if (existing and existing["inactivity_hour"] is not None) else 0
+        home_care_enabled = existing["home_care_enabled"] if (existing and existing["home_care_enabled"] is not None) else 1
+
+        if "inactivityHour" in body:
+            try:
+                val = int(body.get("inactivityHour", 0))
+            except (TypeError, ValueError):
+                val = 0
+            inactivity_hour = val if val in (0, 10, 11, 12) else 0
+        if "homeCareEnabled" in body:
+            home_care_enabled = 1 if bool(body.get("homeCareEnabled")) else 0
+
+        conn.execute(
+            """INSERT INTO device_prefs (code, inactivity_hour, home_care_enabled, last_activity_at) VALUES (?, ?, ?, ?)
+               ON CONFLICT(code) DO UPDATE SET inactivity_hour=excluded.inactivity_hour, home_care_enabled=excluded.home_care_enabled""",
+            (code, inactivity_hour, home_care_enabled, time.time()),
+        )
+        conn.commit()
+    return {"ok": True, "inactivityHour": inactivity_hour, "homeCareEnabled": bool(home_care_enabled)}
+
+
+@app.get("/api/dates/{code}")
+async def list_dates(code: str):
+    if not is_valid_code(code):
+        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    return {"dates": get_special_dates_for_code(code)}
+
+
+@app.post("/api/dates/{code}")
+async def create_date(code: str, request: Request):
+    if not is_valid_code(code):
+        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    body = await request.json()
+    title = str(body.get("title") or "").strip()[:50]
+    mmdd = str(body.get("mmdd") or "").strip()
+    if not title or not re.fullmatch(r"(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", mmdd):
+        return JSONResponse({"error": "Ingresa nombre y fecha válida (MM-DD)"}, status_code=400)
+    item = {
+        "id": uuid.uuid4().hex[:10],
+        "title": title,
+        "mmdd": mmdd,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO special_dates (id, code, title, mmdd, created_at) VALUES (?, ?, ?, ?, ?)",
+            (item["id"], code, item["title"], item["mmdd"], item["created_at"]),
+        )
+        conn.commit()
+    return {"ok": True, "date": item}
+
+
+@app.delete("/api/dates/{code}/{date_id}")
+async def delete_date(code: str, date_id: str):
+    if not is_valid_code(code):
+        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    with get_conn() as conn:
+        conn.execute("DELETE FROM special_dates WHERE code = ? AND id = ?", (code, date_id))
         conn.commit()
     return {"ok": True}
 
@@ -812,9 +1171,10 @@ async def trigger_sos(code: str):
 @app.get("/api/device/{code}")
 async def get_device_state(
     code: str,
+    request: Request,
     hour: Optional[int] = Query(default=None),
-    lat: float = Query(default=40.4168),
-    lon: float = Query(default=-3.7038),
+    lat: Optional[float] = Query(default=None),
+    lon: Optional[float] = Query(default=None),
     date_override: Optional[str] = Query(default=None, alias="date"),
 ):
     if not is_valid_code(code):
@@ -823,33 +1183,99 @@ async def get_device_state(
     now_ts = time.time()
     with get_conn() as conn:
         sync_row = conn.execute("SELECT meds_json, tz FROM sync_records WHERE code = ?", (code,)).fetchone()
-        pref_row = conn.execute("SELECT theme, accent FROM device_prefs WHERE code = ?", (code,)).fetchone()
+        pref_row = conn.execute("SELECT theme, accent, city, lat, lon, tz, inactivity_hour, last_activity_at, home_care_enabled FROM device_prefs WHERE code = ?", (code,)).fetchone()
         msg_row = conn.execute(
             "SELECT text, at FROM messages WHERE code = ? AND expires_at > ?", (code, now_ts)
         ).fetchone()
 
     meds_dict = json.loads(sync_row["meds_json"]) if sync_row else {}
-    tz = sync_row["tz"] if sync_row else "Europe/Madrid"
+    saved_city = pref_row["city"] if pref_row else None
+    saved_lat = pref_row["lat"] if pref_row else None
+    saved_lon = pref_row["lon"] if pref_row else None
+    saved_tz = pref_row["tz"] if pref_row else None
+
+    location_set = bool(saved_city and saved_lat is not None and saved_lon is not None)
+    use_city = saved_city
+    use_lat = saved_lat
+    use_lon = saved_lon
+    use_tz = saved_tz or (sync_row["tz"] if sync_row else None)
+
+    if use_lat is None or use_lon is None:
+        if lat is not None and lon is not None:
+            use_lat, use_lon = lat, lon
+        else:
+            client_ip = request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+            ip_loc = await get_ip_location(client_ip)
+            if ip_loc:
+                use_city = use_city or ip_loc["city"]
+                use_lat = ip_loc["lat"]
+                use_lon = ip_loc["lon"]
+                use_tz = use_tz or ip_loc["tz"]
+            else:
+                use_city = use_city or "Madrid, España"
+                use_lat = 40.4168
+                use_lon = -3.7038
+
+    tz = use_tz or "Europe/Madrid"
     clock = get_local_clock(tz)
     if hour is not None and 0 <= hour <= 23:
         clock["minutes"] = hour * 60 + 15
         clock["hhmm"] = f"{hour:02d}:15"
+        clock.update(format_12h_parts(hour, 15))
 
     meds_list = list(meds_dict.values())
-    weather = await get_weather(lat, lon)
+    weather = await get_weather(float(use_lat), float(use_lon))
     verse = get_daily_verse(date_override or clock["date"])
-    summary = build_daily_summary(code, clock, weather, meds_list, verse)
+    summary = build_daily_summary(code, clock, weather, meds_list, verse, use_city)
+
+    special_dates = get_special_dates_for_code(code)
+    today_dates = [d for d in special_dates if d["mmdd"] == clock["date"][5:10]]
 
     return {
         "clock": clock,
+        "tz": tz,
+        "city": use_city or "Tu ciudad",
+        "locationSet": location_set,
         "theme": "nocturno" if (pref_row and pref_row["theme"] == "nocturno") else "dia",
         "accent": pref_row["accent"] if pref_row else "auto",
+        "inactivityHour": pref_row["inactivity_hour"] if (pref_row and pref_row["inactivity_hour"] is not None) else 0,
+        "homeCareEnabled": True if (not pref_row or pref_row["home_care_enabled"] is None) else bool(pref_row["home_care_enabled"]),
+        "homeCarePrompts": {"midday": HOME_CARE_MIDDAY, "night": HOME_CARE_NIGHT},
+        "lastActivityAt": pref_row["last_activity_at"] if pref_row else None,
+        "specialDates": special_dates,
+        "todayDates": today_dates,
         "verse": verse,
         "weather": weather,
         "summary": summary,
         "message": {"text": msg_row["text"], "at": msg_row["at"]} if msg_row else None,
         "meds": meds_list,
     }
+
+
+@app.post("/api/location/{code}")
+async def save_location(code: str, request: Request):
+    if not is_valid_code(code):
+        return JSONResponse({"error": "Código inválido"}, status_code=400)
+    body = await request.json()
+    city = str(body.get("city") or "").strip()[:100]
+    try:
+        lat = float(body.get("lat"))
+        lon = float(body.get("lon"))
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "Coordenadas inválidas"}, status_code=400)
+    tz = str(body.get("tz") or "Europe/Madrid").strip()[:60]
+    if not city:
+        city = f"{lat:.2f}, {lon:.2f}"
+
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO device_prefs (code, city, lat, lon, tz) VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(code) DO UPDATE SET city=excluded.city, lat=excluded.lat, lon=excluded.lon, tz=excluded.tz""",
+            (code, city, lat, lon, tz),
+        )
+        conn.execute("UPDATE sync_records SET tz = ? WHERE code = ?", (tz, code))
+        conn.commit()
+    return {"ok": True, "city": city, "lat": lat, "lon": lon, "tz": tz}
 
 
 @app.post("/api/theme/{code}")

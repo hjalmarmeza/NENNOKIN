@@ -1,14 +1,27 @@
+// NENNO KIN Service Worker v20261229v
 self.addEventListener('install', event => {
   self.skipWaiting();
   console.log('Service Worker instalado');
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.map(k => caches.delete(k))))
+      .then(() => clients.claim())
+  );
   console.log('Service Worker activado');
 });
 
 self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin === self.location.origin) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request))
+    );
+    return;
+  }
   event.respondWith(
     fetch(event.request).catch(() => caches.match(event.request))
   );
@@ -45,8 +58,8 @@ self.addEventListener('push', event => {
 
   const options = {
     body: data.body || 'Es hora de tu medicación',
-    icon: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png',
-    badge: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png',
+    icon: './assets/neno-icon.png',
+    badge: './assets/neno-icon.png',
     vibrate: [250, 120, 250, 120, 400],
     tag: 'mediclock-alarm-' + (data.time || 'now'),
     requireInteraction: true,
@@ -59,7 +72,7 @@ self.addEventListener('push', event => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || '⏰ NENNO KIN', options)
+    self.registration.showNotification(data.title || 'NENNO KIN', options)
   );
 });
 
@@ -103,17 +116,17 @@ self.addEventListener('message', event => {
     const vibrationPattern = [500, 100, 500, 100, 500, 100, 1000, 200, 1000, 200, 500, 100, 500, 100, 500];
 
     event.waitUntil(
-      self.registration.showNotification(event.data.title || '🚨 ALARMA NENNO KIN', {
+      self.registration.showNotification(event.data.title || 'ALARMA NENNO KIN', {
         body: body,
-        icon: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png',
-        badge: 'https://cdn-icons-png.flaticon.com/512/1237/1237460.png',
+        icon: './assets/neno-icon.png',
+        badge: './assets/neno-icon.png',
         vibrate: vibrationPattern,
         tag: 'mediclock-alarm-urgent',
         requireInteraction: true,
         renotify: true,
         data: event.data,
         actions: [
-          { action: 'take', title: '✓ MARCAR COMO TOMADO' },
+          { action: 'take', title: 'MARCAR COMO TOMADO' },
           { action: 'close', title: 'Cerrar Alerta' }
         ]
       })

@@ -16,9 +16,52 @@ const SILENCE_URL = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAARKwAAR
 const $ = id => document.getElementById(id);
 const upper = t => t ? t.toString().toUpperCase().trim() : '';
 
+const UI_SVG = {
+    check: '<svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    alarm: '<svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg>',
+    timer: '<svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>',
+    pin: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    pill: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>',
+    trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    calendar: '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    close: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    bell: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    heroSun: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="rgba(251,191,36,0.22)"/><line x1="12" y1="2.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="5" y2="12"/><line x1="19.2" y1="12" x2="21.5" y2="12"/><line x1="5.3" y1="5.3" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="18.7" y2="18.7"/><line x1="18.7" y1="5.3" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="5.3" y2="18.7"/></svg>',
+    heroPhone: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    heroTimer: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>',
+    heroFlashlight: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/><circle cx="12" cy="14" r="1.3" fill="#FBBF24"/></svg>',
+    heroSos: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FCA5A5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(239,68,68,0.2)"/><line x1="12" y1="8" x2="12" y2="12.5"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+};
+
+function formatTime12hParts(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return { time: hhmm || '--:--', ampm: '', full: hhmm || '--:--' };
+    const [hStr, mStr] = hhmm.split(':');
+    const h24 = parseInt(hStr, 10);
+    if (Number.isNaN(h24)) return { time: hhmm, ampm: '', full: hhmm };
+    const ampm = h24 < 12 ? 'AM' : 'PM';
+    const h12 = (h24 % 12) || 12;
+    const time = `${h12}:${mStr}`;
+    return { time, ampm, full: `${time} ${ampm}` };
+}
+
+function formatTime12h(hhmm) {
+    return formatTime12hParts(hhmm).full;
+}
+
+function formatSpokenTime12h(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+    const [hStr, mStr] = hhmm.split(':');
+    const h24 = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    if (Number.isNaN(h24) || Number.isNaN(m)) return hhmm;
+    const h12 = (h24 % 12) || 12;
+    const period = h24 === 0 ? 'de la madrugada' : h24 < 12 ? 'de la mañana' : h24 === 12 ? 'del mediodía' : h24 < 20 ? 'de la tarde' : 'de la noche';
+    return m === 0 ? `${h12} en punto ${period}` : `${h12} y ${m} ${period}`;
+}
+
 // Definiciones explícitas de UI para evitar ReferenceErrors
 const nombre = $('nombre'), paciente = $('paciente'), cant = $('cant'), hora = $('hora'), lista = $('lista'), empty = $('empty');
-const alertModal = $('alertModal'), detailModal = $('detailModal'), editTimeModal = $('editTimeModal'), calModal = $('calModal'), addTimeModal = $('addTimeModal');
+const detailModal = $('detailModal'), editTimeModal = $('editTimeModal'), calModal = $('calModal'), addTimeModal = $('addTimeModal');
 const photoZone = $('photoZone'), photoPreview = $('photoPreview');
 
 const isSoundEnabled = () => true;
@@ -27,7 +70,7 @@ const isVoiceEnabled = () => true;
 // CORRECCIÓN 1: Sistema de alarmas mejorado
 function initializeAlarmSystem() {
     console.log('🔔 Inicializando sistema de alarmas mejorado...');
-    showToast('🚀 Sistema Activo', 'Vigilando tus medicamentos cada 10s', 'info');
+    showToast('Sistema activo', 'Vigilando tus alarmas cada 10s', 'info');
 
     requestNotificationPermissions();
     setupBackgroundSync();
@@ -149,11 +192,8 @@ function checkAlarms() {
         // Notificar al sistema
         showLockScreenNotification();
 
-        // Mostrar visualmente
-        if (alertModal) {
-            alertModal.classList.add('open');
-            showAlert();
-        }
+        // Mostrar directamente en la pantalla del dispositivo NENNO KIN
+        showAlert();
     }
 }
 
@@ -379,6 +419,8 @@ function stopAlarm() {
         a.currentTime = 0;
     });
 
+    stopNenoSpeech();
+
     if ('speechSynthesis' in window) {
         speechSynthesis.cancel();
     }
@@ -441,7 +483,7 @@ async function playVoiceReminder() {
     if (pacientes.length === 1) {
         const paciente = pacientes[0];
         const medicamentos = medsActuales.filter(m => m.paciente === paciente);
-        msg = `Hola ${paciente}. Son las ${horaActual}. `;
+        msg = `Hola ${paciente}. Son las ${formatSpokenTime12h(horaActual)}. `;
 
         if (medicamentos.length === 1) {
             msg += `Es momento de tomar ${medicamentos[0].nombre}, ${medicamentos[0].cantidad} ${medicamentos[0].cantidad === 1 ? 'pastilla' : 'pastillas'}.`;
@@ -454,7 +496,7 @@ async function playVoiceReminder() {
             }).join('') + '.';
         }
     } else {
-        msg = `Son las ${horaActual}. Es hora de medicación para `;
+        msg = `Son las ${formatSpokenTime12h(horaActual)}. Es hora de medicación para `;
         msg += pacientes.map((paciente, index) => {
             const medicamentos = medsActuales.filter(m => m.paciente === paciente);
             const connector = index === pacientes.length - 1 ? ' y ' :
@@ -477,46 +519,51 @@ async function playVoiceReminder() {
     }
 }
 
-// CORRECCIÓN 4: Ventana de alerta con foto grande y datos claros
+let deviceMedQueue = [];
+let deviceMedIndex = 0;
+let latestDeviceSummary = '';
+let activeDeviceTimezone = localStorage.getItem('nenoDeviceTz') || '';
+
+function renderDeviceMedPage() {
+    const screen = $('deviceScreen');
+    if (!screen || !deviceMedQueue.length) return;
+    const item = deviceMedQueue[deviceMedIndex];
+    if ($('deviceMedPager')) $('deviceMedPager').textContent = `${deviceMedIndex + 1} de ${deviceMedQueue.length}`;
+    if ($('deviceMedTime')) $('deviceMedTime').textContent = formatTime12h(item.hora);
+    if ($('deviceMedName')) $('deviceMedName').textContent = upper(item.nombre);
+    const unidad = item.cant === 1 ? 'pastilla' : 'pastillas';
+    if ($('deviceMedQty')) $('deviceMedQty').textContent = `${item.cant} ${unidad}`;
+    if ($('deviceMedConfirmBtn')) {
+        $('deviceMedConfirmBtn').innerHTML = deviceMedIndex < deviceMedQueue.length - 1
+            ? `${UI_SVG.check}<span>Siguiente (${deviceMedIndex + 1}/${deviceMedQueue.length})</span>`
+            : `${UI_SVG.check}<span>Ya la tomé</span>`;
+    }
+}
+
+// Alerta visual directa en la pantalla de 1.83" de NENNO KIN (con trompeta + Voz de NENNO)
 function showAlert() {
     if (!medsActuales.length) return;
 
-    const pacientes = [...new Set(medsActuales.map(m => m.paciente))];
+    deviceMedQueue = medsActuales.map(med => ({
+        hora: horaActual,
+        nombre: med.nombre,
+        cant: med.cantidad,
+        paciente: med.paciente || 'MAMÁ'
+    }));
+    deviceMedIndex = 0;
 
-    if (pacientes.length === 1) {
-        $('alertGreeting').textContent = `Hola ${upper(pacientes[0])}`;
-    } else {
-        $('alertGreeting').textContent = 'Hola a todos';
+    if (pestañaActual !== 'dispositivo') {
+        cambiarPestaña('dispositivo');
     }
 
-    $('alertTimeDisplay').textContent = horaActual;
+    const screen = $('deviceScreen');
+    if (screen) {
+        screen.classList.remove('showing-face', 'showing-msg', 'is-flashlight', 'is-msg-alert');
+        screen.classList.add('showing-med');
+        renderDeviceMedPage();
+    }
 
-    const alertMedicationsList = $('alertMedicationsList');
-    alertMedicationsList.innerHTML = '';
-
-    medsActuales.forEach(med => {
-        const medElement = document.createElement('div');
-        medElement.className = 'alert-medication-container';
-        const imgHtml = med.foto
-            ? `<img class="alert-medication-img" src="${med.foto}" alt="${med.nombre}">`
-            : `<div class="alert-medication-placeholder">💊</div>`;
-        medElement.innerHTML = `
-                    ${imgHtml}
-                    <div class="alert-medication-footer">
-                        <div class="alert-medication-header">
-                            <div class="alert-medication-name" title="${upper(med.nombre)}">${upper(med.nombre)}</div>
-                            <div class="alert-medication-patient">${upper(med.paciente)}</div>
-                        </div>
-                        <div class="alert-medication-qty">${med.cantidad} ${med.cantidad === 1 ? 'pastilla' : 'pastillas'}</div>
-                    </div>
-                `;
-        alertMedicationsList.appendChild(medElement);
-    });
-
-    const total = medsActuales.reduce((s, m) => s + m.cantidad, 0);
-    $('alertTotal').textContent = `Total: ${medsActuales.length} medicamento${medsActuales.length > 1 ? 's' : ''} (${total} unidades)`;
-
-    alertModal.classList.add('open');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     activateAlarm();
 }
 
@@ -601,8 +648,8 @@ function render() {
 
         li.innerHTML = `
                     ${m.foto
-                ? `<img class="med-avatar" src="${m.foto}" alt="${m.nombre}" onerror="this.onerror=null; this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23000%22/><text x=%2250%22 y=%2255%22 font-size=%2224%22 text-anchor=%22middle%22 fill=%22%23fff%22>💊</text></svg>';">`
-                : `<div class="med-placeholder ${colorClass}">💊</div>`
+                ? `<img class="med-avatar" src="${m.foto}" alt="${m.nombre}" onerror="this.onerror=null; this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 rx=%2210%22 fill=%22%23112A24%22/><circle cx=%2220%22 cy=%2220%22 r=%227%22 stroke=%22%23DFC69B%22 stroke-width=%222.2%22 fill=%22none%22/></svg>';">`
+                : `<div class="med-placeholder ${colorClass}">${UI_SVG.pill}</div>`
             }
                     <div class="med-info">
                         <div class="med-name-row">
@@ -612,19 +659,19 @@ function render() {
                         <div class="med-times">
                             ${m.horas.map(h => `
                                 <span class="time-chip ${colorClass}" data-h="${h.h}" data-cant="${h.cant}">
-                                    ${h.h} · ${h.cant}u
+                                    ${formatTime12h(h.h)} · ${h.cant}u
                                 </span>
                             `).join('')}
                             <button class="add-time-btn" data-id="${id}">+</button>
                         </div>
                     </div>
                     <div class="med-actions">
-                        <button class="med-delete" data-id="${id}">🗑️</button>
+                        <button class="med-delete" data-id="${id}" aria-label="Eliminar">${UI_SVG.trash}</button>
                     </div>
                 `;
 
         li.onclick = e => {
-            if (e.target.classList.contains('med-delete') ||
+            if (e.target.closest('.med-delete') ||
                 e.target.classList.contains('add-time-btn') ||
                 e.target.classList.contains('time-chip')) return;
             showDetail(id);
@@ -636,7 +683,7 @@ function render() {
                 delete meds[id];
                 save();
                 render();
-                showToast('✅ Medicamento eliminado', 'El medicamento ha sido eliminado', 'success');
+                showToast('Medicamento eliminado', 'Se ha borrado de tu lista', 'success');
             }
         };
 
@@ -666,7 +713,7 @@ function showDetail(id) {
 
     $('detailTimes').innerHTML = m.horas.map(h => `
                 <div class="detail-time-item" data-h="${h.h}" data-cant="${h.cant}">
-                    <span class="detail-time-hour">${h.h}</span>
+                    <span class="detail-time-hour">${formatTime12h(h.h)}</span>
                     <span class="detail-time-qty">${h.cant} ${h.cant === 1 ? 'unidad' : 'unidades'}</span>
                 </div>
             `).join('');
@@ -811,13 +858,13 @@ async function syncToCloud() {
             body: JSON.stringify({ meds: clean, tz })
         });
         if (res.ok) {
-            setSyncStatus(`✓ En la nube (${count} ${count === 1 ? 'medicina' : 'medicinas'}) · Código: ${code}`);
+            setSyncStatus(`En la nube (${count} ${count === 1 ? 'medicina' : 'medicinas'}) · Código: ${code}`);
         } else {
-            setSyncStatus(`⚠️ No se pudo sincronizar (HTTP ${res.status})`);
+            setSyncStatus(`No se pudo sincronizar (HTTP ${res.status})`);
         }
     } catch (e) {
         console.warn('Sync offline (se mantiene local):', e);
-        setSyncStatus('⚠️ Sin conexión a la nube (guardado solo en este navegador)');
+        setSyncStatus('Sin conexión a la nube (guardado solo en este navegador)');
     }
 }
 
@@ -903,7 +950,7 @@ function renderConsentStatus(consent) {
         const fecha = new Date(consent.acceptedAt).toLocaleDateString('es-ES', {
             day: '2-digit', month: 'short', year: 'numeric'
         });
-        el.textContent = `✓ Términos v.${consent.version || TERMS_VERSION} aceptados (${fecha})`;
+        el.textContent = `Términos v.${consent.version || TERMS_VERSION} aceptados (${fecha})`;
     } else {
         el.textContent = 'Pendiente de aceptación';
     }
@@ -964,15 +1011,15 @@ function initConsentModal() {
 
 async function checkPushStatus() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        setPushStatus('⚠️ Este navegador no soporta Push. En iPhone ábrelo desde "Pantalla de inicio".');
+        setPushStatus('Este navegador no soporta Push. En iPhone ábrelo desde "Pantalla de inicio".');
         return;
     }
     try {
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
         if (sub && Notification.permission === 'granted') {
-            setPushStatus('✓ Avisos Push activados en este celular');
-            if ($('enablePushBtn')) $('enablePushBtn').textContent = '✓ Avisos activados (re-sincronizar)';
+            setPushStatus('Avisos Push activados en este celular');
+            if ($('enablePushBtn')) $('enablePushBtn').innerHTML = `${UI_SVG.check}<span>Avisos activados (re-sincronizar)</span>`;
         } else {
             setPushStatus('');
         }
@@ -988,7 +1035,7 @@ async function enableWebPush() {
     }
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
-        setPushStatus('⚠️ Permiso denegado. Actívalo en Ajustes → Notificaciones.');
+        setPushStatus('Permiso denegado. Actívalo en Ajustes del sistema → Notificaciones.');
         showToast('Permiso denegado', 'Permite las notificaciones para avisarte', 'warning');
         return false;
     }
@@ -1016,13 +1063,13 @@ async function enableWebPush() {
         });
         if (!subRes.ok) throw new Error('Error guardando suscripción');
 
-        setPushStatus(`✓ Avisos Push activados · Código: ${code}`);
-        if ($('enablePushBtn')) $('enablePushBtn').textContent = '✓ Avisos activados';
-        showToast('🔔 Avisos activados', 'Ya llegarán aunque el celular esté bloqueado', 'success');
+        setPushStatus(`Avisos Push activados · Código: ${code}`);
+        if ($('enablePushBtn')) $('enablePushBtn').innerHTML = `${UI_SVG.check}<span>Avisos activados</span>`;
+        showToast('Avisos activados', 'Ya llegarán aunque el celular esté bloqueado', 'success');
         return true;
     } catch (e) {
         console.error('Error activando Push:', e);
-        setPushStatus('⚠️ Error al activar Push. Asegúrate de abrir desde Pantalla de Inicio.');
+        setPushStatus('Error al activar Push. Asegúrate de abrir desde Pantalla de Inicio.');
         showToast('Error al activar', 'Abre NENNO KIN desde tu pantalla de inicio', 'warning');
         return false;
     }
@@ -1038,7 +1085,7 @@ async function testWebPush() {
         });
         const data = await res.json();
         if (data.sent > 0) {
-            showToast('📨 Notificación enviada', 'Revisa la barra de notificaciones', 'success');
+            showToast('Notificación enviada', 'Revisa la barra de notificaciones', 'success');
         } else {
             showToast('Sin respuesta Push', 'Verifica permisos de notificación en iOS', 'warning');
         }
@@ -1112,7 +1159,7 @@ window.onload = function () {
                 await pullFromCloud(code);
             }
             await loadEcosystemState();
-            showToast('Sincronizado ✓', `Conectado con tu NENNO KIN (${code})`, 'success');
+            showToast('Sincronizado', `Conectado con tu NENNO KIN (${code})`, 'success');
         };
     }
 
@@ -1152,24 +1199,6 @@ window.onload = function () {
             testWebPush();
         };
     }
-let deviceMedQueue = [];
-let deviceMedIndex = 0;
-
-function renderDeviceMedPage() {
-    const screen = $('deviceScreen');
-    if (!screen || !deviceMedQueue.length) return;
-    const item = deviceMedQueue[deviceMedIndex];
-    if ($('deviceMedPager')) $('deviceMedPager').textContent = `${deviceMedIndex + 1} de ${deviceMedQueue.length}`;
-    if ($('deviceMedTime')) $('deviceMedTime').textContent = item.hora;
-    if ($('deviceMedName')) $('deviceMedName').textContent = upper(item.nombre);
-    const unidad = item.cant === 1 ? 'pastilla' : 'pastillas';
-    if ($('deviceMedQty')) $('deviceMedQty').textContent = `${item.cant} ${unidad}`;
-    if ($('deviceMedConfirmBtn')) {
-        $('deviceMedConfirmBtn').textContent = deviceMedIndex < deviceMedQueue.length - 1
-            ? `✓ Siguiente (${deviceMedIndex + 1}/${deviceMedQueue.length})`
-            : '✓ Ya la tomé';
-    }
-}
 
 function previewDeviceMedAlarm() {
     const screen = $('deviceScreen');
@@ -1272,22 +1301,118 @@ function showTemporaryGesture(forcedMood) {
     }, 3200);
 }
 
-let latestDeviceSummary = '';
+async function saveDeviceLocation(city, lat, lon, tz) {
+    const code = getSyncCode();
+    try {
+        const res = await fetch(`${SYNC_API}/api/location/${encodeURIComponent(code)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ city, lat, lon, tz })
+        });
+        if (res.ok) {
+            if (tz) {
+                activeDeviceTimezone = tz;
+                localStorage.setItem('nenoDeviceTz', tz);
+            }
+            if ($('locationStatus')) $('locationStatus').textContent = `Ciudad activa: ${city}`;
+            if ($('cityResults')) $('cityResults').innerHTML = '';
+            await loadEcosystemState();
+            updateClockAndGreeting();
+            showToast('Ciudad guardada', `${city} actualizada para clima y hora`, 'success');
+        }
+    } catch {
+        showToast('Sin conexión', 'No se pudo guardar la ciudad', 'warning');
+    }
+}
+
+async function searchCitiesOpenMeteo(query) {
+    const listEl = $('cityResults');
+    if (!listEl) return;
+    if (!query || query.trim().length < 2) {
+        showToast('Escribe tu ciudad', 'Ingresa al menos 2 letras para buscar', 'warning');
+        return;
+    }
+    listEl.innerHTML = '<small class="switch-hint">Buscando ciudades...</small>';
+    try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=5&language=es&format=json`);
+        const data = await res.json();
+        const items = data.results || [];
+        if (!items.length) {
+            listEl.innerHTML = '<small class="switch-hint">No se encontraron ciudades con ese nombre.</small>';
+            return;
+        }
+        listEl.innerHTML = '';
+        items.forEach(item => {
+            const label = [item.name, item.admin1, item.country].filter(Boolean).join(', ');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'city-result-btn btn-icon-row';
+            btn.style.justifyContent = 'flex-start';
+            btn.innerHTML = `${UI_SVG.pin}<span></span>`;
+            btn.querySelector('span').textContent = label;
+            btn.onclick = () => saveDeviceLocation(
+                `${item.name}${item.country ? `, ${item.country}` : ''}`,
+                item.latitude,
+                item.longitude,
+                item.timezone || 'Europe/Madrid'
+            );
+            listEl.appendChild(btn);
+        });
+    } catch {
+        listEl.innerHTML = '<small class="switch-hint">No se pudo buscar ahora.</small>';
+    }
+}
+
+function getWeatherSvg(code, clockMinutes) {
+    const hour = Math.floor((clockMinutes ?? 720) / 60);
+    const isNight = hour >= 20 || hour < 7;
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) {
+        return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 14a4.5 4.5 0 0 0-.9-8.9A5.5 5.5 0 0 0 6 7.5a3.5 3.5 0 0 0 .5 6.5h11z" stroke="#94A3B8" stroke-width="2" fill="rgba(148,163,184,0.22)"/><line x1="8" y1="17" x2="7" y2="20" stroke="#38BDF8" stroke-width="2.2"/><line x1="12" y1="17" x2="11" y2="20" stroke="#38BDF8" stroke-width="2.2"/><line x1="16" y1="17" x2="15" y2="20" stroke="#38BDF8" stroke-width="2.2"/></svg>`;
+    }
+    if ([95, 96, 99].includes(code)) {
+        return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 14a4.5 4.5 0 0 0-.9-8.9A5.5 5.5 0 0 0 6 7.5a3.5 3.5 0 0 0 .5 6.5h11z" stroke="#94A3B8" stroke-width="2" fill="rgba(148,163,184,0.22)"/><polyline points="13 13 10 17.5 13.5 17.5 11 22" stroke="#FBBF24" stroke-width="2.2"/></svg>`;
+    }
+    if ([71, 73, 75, 85, 86].includes(code)) {
+        return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke="#BAE6FD" stroke-width="2" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/><circle cx="12" cy="12" r="2" fill="#BAE6FD"/></svg>`;
+    }
+    if ([45, 48].includes(code)) {
+        return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M6.5 12h11a3.5 3.5 0 0 0-.7-6.9A4.5 4.5 0 0 0 8 7.2 2.8 2.8 0 0 0 6.5 12z" stroke="#CBD5E1" stroke-width="2" fill="rgba(203,213,225,0.2)"/><line x1="4" y1="15.5" x2="20" y2="15.5" stroke="#94A3B8" stroke-width="2.2"/><line x1="6" y1="19" x2="18" y2="19" stroke="#64748B" stroke-width="2.2"/></svg>`;
+    }
+    if ([1, 2].includes(code)) {
+        return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8.5" r="3.5" fill="#FBBF24" stroke="#F59E0B" stroke-width="1.5"/><path d="M18 18a3.8 3.8 0 0 0-.7-7.5 4.8 4.8 0 0 0-9.1 1.6A3 3 0 0 0 8.5 18H18z" stroke="#CBD5E1" stroke-width="2" fill="rgba(203,213,225,0.28)"/></svg>`;
+    }
+    if (code === 3) {
+        return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M18 17.5a4 4 0 0 0-.8-7.9A5.2 5.2 0 0 0 7 11.2a3.3 3.3 0 0 0 .5 6.3H18z" stroke="#CBD5E1" stroke-width="2" fill="rgba(203,213,225,0.24)"/></svg>`;
+    }
+    if (isNight) {
+        return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="#FDE68A" stroke="#FBBF24" stroke-width="1.6"/></svg>`;
+    }
+    return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#FBBF24"/><line x1="12" y1="2.5" x2="12" y2="4.8"/><line x1="12" y1="19.2" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="4.8" y2="12"/><line x1="19.2" y1="12" x2="21.5" y2="12"/><line x1="5.3" y1="5.3" x2="6.9" y2="6.9"/><line x1="17.1" y1="17.1" x2="18.7" y2="18.7"/><line x1="18.7" y1="5.3" x2="17.1" y2="6.9"/><line x1="6.9" y1="17.1" x2="5.3" y2="18.7"/></svg>`;
+}
 
 async function loadEcosystemState() {
     try {
         const res = await fetch(`${SYNC_API}/api/device/${encodeURIComponent(getSyncCode())}`);
         if (!res.ok) return;
         const data = await res.json();
+        if (data.tz) {
+            activeDeviceTimezone = data.tz;
+            localStorage.setItem('nenoDeviceTz', data.tz);
+            updateClockAndGreeting();
+        }
+        if (data.city) {
+            const shortCity = data.city.split(',')[0].trim();
+            if ($('deviceCityLabel')) $('deviceCityLabel').textContent = shortCity;
+            if ($('locationStatus')) $('locationStatus').textContent = `Ciudad actual: ${data.city}`;
+        }
+        if (data.clock && data.clock.hhmm12 && $('deviceBigTime')) {
+            $('deviceBigTime').textContent = data.clock.hhmm12;
+            if ($('deviceAmPm')) $('deviceAmPm').textContent = data.clock.ampm || '';
+        }
         if (data.weather && $('deviceWeatherChip')) {
             const c = data.weather.code;
-            const icon = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(c) ? '🌧️'
-                : [95, 96, 99].includes(c) ? '⛈️'
-                : [71, 73, 75, 85, 86].includes(c) ? '❄️'
-                : [45, 48].includes(c) ? '🌫️'
-                : [1, 2, 3].includes(c) ? '⛅'
-                : '☀️';
-            $('deviceWeatherChip').textContent = `${icon} ${data.weather.temp}°C`;
+            const mins = data.clock ? data.clock.minutes : undefined;
+            $('deviceWeatherChip').innerHTML = `${getWeatherSvg(c, mins)}<span>${data.weather.temp}°C</span>`;
         }
         if (data.verse && $('dailyVerseText')) {
             $('dailyVerseText').textContent = data.verse;
@@ -1301,9 +1426,266 @@ async function loadEcosystemState() {
         if (data.accent) {
             applyDeviceAccent(data.accent);
         }
+        if (data.inactivityHour !== undefined && $('inactivitySelect')) {
+            $('inactivitySelect').value = String(data.inactivityHour);
+        }
+        if (data.homeCareEnabled !== undefined && $('homeCareToggle')) {
+            $('homeCareToggle').checked = Boolean(data.homeCareEnabled);
+        }
+        if (data.homeCarePrompts) {
+            homeCarePromptsData = data.homeCarePrompts;
+        }
+        if (Array.isArray(data.specialDates)) {
+            renderSpecialDates(data.specialDates);
+        }
     } catch (e) {
         console.warn('No se pudo cargar estado del ecosistema:', e);
     }
+}
+
+const LOGO_GESTURES = ['is-logo-smile', 'is-logo-wink', 'is-logo-joy'];
+let logoGestureIdx = 0;
+let logoGestureTimer = null;
+
+function triggerBrandLogoGesture(forced) {
+    const mark = $('brandLogoMark');
+    if (!mark) return;
+    const mood = forced || LOGO_GESTURES[logoGestureIdx];
+    if (!forced) logoGestureIdx = (logoGestureIdx + 1) % LOGO_GESTURES.length;
+
+    mark.classList.remove('is-logo-smile', 'is-logo-wink', 'is-logo-joy');
+    mark.classList.add('is-logo-gesture', mood);
+    if (logoGestureTimer) clearTimeout(logoGestureTimer);
+    logoGestureTimer = setTimeout(() => {
+        mark.classList.remove('is-logo-gesture', 'is-logo-smile', 'is-logo-wink', 'is-logo-joy');
+    }, 2600);
+}
+
+let deviceTimerSeconds = 0;
+let deviceTimerInterval = null;
+let deviceTimerDone = false;
+
+function formatCountdownMMSS(totalSec) {
+    const mins = Math.floor(Math.max(0, totalSec) / 60);
+    const secs = Math.max(0, totalSec) % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function closeDeviceTimer() {
+    if (deviceTimerInterval) {
+        clearInterval(deviceTimerInterval);
+        deviceTimerInterval = null;
+    }
+    deviceTimerSeconds = 0;
+    deviceTimerDone = false;
+    const screen = $('deviceScreen');
+    const overlay = $('deviceTimerOverlay');
+    if (screen) screen.classList.remove('showing-timer', 'is-timer-done');
+    if (overlay) overlay.classList.remove('is-running');
+    if ($('deviceTimerBadge')) $('deviceTimerBadge').innerHTML = `${UI_SVG.timer}<span>TEMPORIZADOR</span>`;
+    if ($('deviceTimerActionBtn')) $('deviceTimerActionBtn').textContent = 'Cancelar';
+    stopNenoSpeech();
+}
+
+let homeCarePromptsData = {
+    midday: [
+        'Al terminar de cocinar, confirma con calma que los fuegos y el horno estén bien apagados.',
+        'Un vistazo rápido a la cocina: asegúrate de que hornillas y cafetera queden desconectadas.',
+        'Cuida tu hogar con tranquilidad: revisa que no quede nada encendido en la cocina tras el almuerzo.'
+    ],
+    night: [
+        'Antes de descansar, da un vistazo rápido para confirmar que la cocina y estufas estén apagadas.',
+        'Hora de dormir tranquilo: verifica que hornillas, planchas y gas queden bien cerrados.',
+        'Buenas noches. Antes de acostarte, revisa que no quede ningún artefacto encendido en casa.'
+    ]
+};
+let homeCareMiddayIdx = 0;
+let homeCareNightIdx = 0;
+
+const DEVICE_CAROUSEL_SLIDES = [
+    { key: 'summary', icon: UI_SVG.heroSun, title: 'Resumen del día', sub: 'O di «Hola NENNO»', btn: 'Escuchar ahora' },
+    { key: 'callme', icon: UI_SVG.heroPhone, title: 'Llámame', sub: 'Aviso amable a tu familia', btn: 'Enviar aviso' },
+    { key: 'timer', icon: UI_SVG.heroTimer, title: 'Temporizador', sub: '5, 15 o 30 minutos', btn: 'Abrir' },
+    { key: 'flashlight', icon: UI_SVG.heroFlashlight, title: 'Linterna', sub: 'Luz suave o botón lateral', btn: 'Encender' },
+    { key: 'sos', icon: UI_SVG.heroSos, title: 'Emergencia SOS', sub: 'Mantén pulsado 2 segundos', btn: '' }
+];
+let deviceCarouselIdx = 0;
+let sosHoldRaf = null;
+let sosHoldStart = 0;
+let sosHoldTriggered = false;
+
+function cancelSosHold() {
+    if (sosHoldRaf) {
+        cancelAnimationFrame(sosHoldRaf);
+        sosHoldRaf = null;
+    }
+    sosHoldStart = 0;
+    if ($('sosHoldFill')) $('sosHoldFill').style.width = '0%';
+    if ($('sosHoldLabel')) $('sosHoldLabel').textContent = 'Mantén 2s para SOS';
+}
+
+function renderDeviceCarousel(animate = false) {
+    const slide = DEVICE_CAROUSEL_SLIDES[deviceCarouselIdx];
+    const screen = $('deviceScreen');
+    const card = $('deviceCarouselCard');
+    if (!slide || !screen) return;
+
+    cancelSosHold();
+    screen.classList.toggle('is-sos-slide', slide.key === 'sos');
+
+    const applyContent = () => {
+        if ($('carouselCardIcon')) $('carouselCardIcon').innerHTML = slide.icon;
+        if ($('carouselCardTitle')) $('carouselCardTitle').textContent = slide.title;
+        if ($('carouselCardSub')) $('carouselCardSub').textContent = slide.sub;
+        if ($('carouselActionBtn')) $('carouselActionBtn').textContent = slide.btn;
+        document.querySelectorAll('#deviceCarouselDots .carousel-dot').forEach((d, idx) => {
+            d.classList.toggle('active', idx === deviceCarouselIdx);
+        });
+        if (card) card.classList.remove('is-switching');
+    };
+
+    if (animate && card) {
+        card.classList.add('is-switching');
+        setTimeout(applyContent, 110);
+    } else {
+        applyContent();
+    }
+}
+
+function stepDeviceCarousel(delta) {
+    deviceCarouselIdx = (deviceCarouselIdx + delta + DEVICE_CAROUSEL_SLIDES.length) % DEVICE_CAROUSEL_SLIDES.length;
+    renderDeviceCarousel(true);
+}
+
+function closeDeviceMenu() {
+    cancelSosHold();
+    const screen = $('deviceScreen');
+    if (screen) screen.classList.remove('showing-menu', 'is-sos-slide');
+}
+
+function toggleDeviceMenu() {
+    const screen = $('deviceScreen');
+    if (!screen) return;
+    if (deviceFlashlight) {
+        deviceFlashlight = false;
+        screen.classList.remove('is-flashlight');
+        return;
+    }
+    screen.classList.remove('showing-face', 'showing-msg', 'showing-med', 'showing-timer');
+    const willOpen = !screen.classList.contains('showing-menu');
+    if (willOpen) {
+        deviceCarouselIdx = 0;
+        renderDeviceCarousel(false);
+        screen.classList.add('showing-menu');
+    } else {
+        closeDeviceMenu();
+    }
+}
+
+function openDeviceTimerPanel() {
+    const screen = $('deviceScreen');
+    const overlay = $('deviceTimerOverlay');
+    if (!screen || !overlay) return;
+    screen.classList.remove('showing-face', 'showing-msg', 'showing-med', 'showing-menu', 'is-flashlight');
+    screen.classList.add('showing-timer');
+    if (deviceTimerInterval || deviceTimerDone) {
+        overlay.classList.add('is-running');
+    } else {
+        overlay.classList.remove('is-running');
+    }
+}
+
+function startDeviceTimer(minutes) {
+    if (deviceTimerInterval) clearInterval(deviceTimerInterval);
+    deviceTimerDone = false;
+    deviceTimerSeconds = Math.max(1, Math.round(minutes * 60));
+    const screen = $('deviceScreen');
+    const overlay = $('deviceTimerOverlay');
+    if (!screen || !overlay) return;
+
+    screen.classList.remove('is-timer-done', 'showing-face', 'showing-msg', 'showing-med', 'is-flashlight');
+    screen.classList.add('showing-timer');
+    overlay.classList.add('is-running');
+    if ($('deviceTimerBadge')) $('deviceTimerBadge').innerHTML = `${UI_SVG.timer}<span>EN MARCHA</span>`;
+    if ($('deviceTimerActionBtn')) $('deviceTimerActionBtn').textContent = 'Cancelar';
+    if ($('deviceTimerCountdown')) $('deviceTimerCountdown').textContent = formatCountdownMMSS(deviceTimerSeconds);
+
+    deviceTimerInterval = setInterval(() => {
+        deviceTimerSeconds--;
+        if ($('deviceTimerCountdown')) {
+            $('deviceTimerCountdown').textContent = formatCountdownMMSS(deviceTimerSeconds);
+        }
+        if (deviceTimerSeconds <= 0) {
+            clearInterval(deviceTimerInterval);
+            deviceTimerInterval = null;
+            deviceTimerDone = true;
+            screen.classList.add('is-timer-done');
+            if ($('deviceTimerBadge')) $('deviceTimerBadge').innerHTML = `${UI_SVG.timer}<span>TIEMPO CUMPLIDO</span>`;
+            if ($('deviceTimerActionBtn')) $('deviceTimerActionBtn').innerHTML = `${UI_SVG.check}<span>Listo</span>`;
+            playMessageChime();
+            speakWithNeno('¡Atención! El temporizador de NENNO KIN ha terminado.', 'timer');
+        }
+    }, 1000);
+    showToast('Temporizador iniciado', `${minutes} minutos en la pantalla del reloj`, 'success');
+}
+
+const MONTH_ABBR_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+function formatMmddLabel(mmdd) {
+    if (!mmdd || !mmdd.includes('-')) return mmdd || '';
+    const [m, d] = mmdd.split('-');
+    const mIdx = parseInt(m, 10) - 1;
+    const dayNum = parseInt(d, 10);
+    return `${dayNum} ${MONTH_ABBR_ES[mIdx] || m}`;
+}
+
+function renderSpecialDates(list) {
+    const container = $('specialDatesList');
+    if (!container) return;
+    if (!list || !list.length) {
+        container.innerHTML = '<small class="switch-hint">Añade cumpleaños familiares para que NENNO KIN los felicite en tu Resumen.</small>';
+        return;
+    }
+    container.innerHTML = '';
+    list.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'special-date-item';
+
+        const meta = document.createElement('div');
+        meta.className = 'special-date-meta';
+        const badge = document.createElement('span');
+        badge.className = 'special-date-badge';
+        badge.textContent = formatMmddLabel(item.mmdd);
+        const title = document.createElement('span');
+        title.className = 'special-date-title';
+        title.textContent = item.title;
+        meta.appendChild(badge);
+        meta.appendChild(title);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'special-date-del';
+        delBtn.title = 'Eliminar fecha';
+        delBtn.setAttribute('aria-label', 'Eliminar fecha');
+        delBtn.innerHTML = UI_SVG.close;
+        delBtn.onclick = async () => {
+            try {
+                const res = await fetch(`${SYNC_API}/api/dates/${encodeURIComponent(getSyncCode())}/${encodeURIComponent(item.id)}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    await loadEcosystemState();
+                    showToast('Fecha eliminada', item.title, 'info');
+                }
+            } catch {
+                showToast('Sin conexión', 'No se pudo eliminar', 'warning');
+            }
+        };
+
+        row.appendChild(meta);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+    });
 }
 
 function speakFamilyMessage(msgText) {
@@ -1311,17 +1693,185 @@ function speakFamilyMessage(msgText) {
     speakWithNeno(`Tienes un mensaje nuevo de tu familia: ${msgText}`, 'message');
 }
 
+    if ($('brandLogoMark')) {
+        $('brandLogoMark').onclick = () => triggerBrandLogoGesture();
+        $('brandLogoMark').onkeydown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                triggerBrandLogoGesture();
+            }
+        };
+        setTimeout(() => triggerBrandLogoGesture('is-logo-wink'), 2800);
+        setInterval(() => triggerBrandLogoGesture(), 16000);
+    }
+
+    if ($('dateDaySelect')) {
+        const daySel = $('dateDaySelect');
+        if (!daySel.options.length) {
+            for (let d = 1; d <= 31; d++) {
+                const opt = document.createElement('option');
+                opt.value = String(d).padStart(2, '0');
+                opt.textContent = String(d);
+                daySel.appendChild(opt);
+            }
+        }
+        const now = new Date();
+        if ($('dateMonthSelect')) $('dateMonthSelect').value = String(now.getMonth() + 1).padStart(2, '0');
+        daySel.value = String(now.getDate()).padStart(2, '0');
+    }
+
+    if ($('saveDateBtn')) {
+        $('saveDateBtn').onclick = async () => {
+            const titleEl = $('dateTitleInput');
+            const monthEl = $('dateMonthSelect');
+            const dayEl = $('dateDaySelect');
+            const title = titleEl ? titleEl.value.trim() : '';
+            if (!title) {
+                showToast('Falta el motivo', 'Escribe por ejemplo: Cumpleaños de Mamá', 'warning');
+                return;
+            }
+            const mmdd = `${monthEl ? monthEl.value : '01'}-${dayEl ? dayEl.value : '01'}`;
+            try {
+                const res = await fetch(`${SYNC_API}/api/dates/${encodeURIComponent(getSyncCode())}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, mmdd })
+                });
+                if (res.ok) {
+                    if (titleEl) titleEl.value = '';
+                    await loadEcosystemState();
+                    showToast('Fecha guardada', `${title} (${formatMmddLabel(mmdd)})`, 'success');
+                }
+            } catch {
+                showToast('Sin conexión', 'No se pudo guardar la fecha', 'warning');
+            }
+        };
+    }
+
+    if ($('timerBtn')) {
+        $('timerBtn').onclick = () => openDeviceTimerPanel();
+    }
+    document.querySelectorAll('.device-timer-preset').forEach(btn => {
+        btn.onclick = (e) => {
+            e.stopPropagation();
+            const mins = parseInt(btn.dataset.mins, 10) || 15;
+            startDeviceTimer(mins);
+        };
+    });
+    if ($('deviceTimerCloseBtn')) {
+        $('deviceTimerCloseBtn').onclick = (e) => {
+            e.stopPropagation();
+            closeDeviceTimer();
+        };
+    }
+    if ($('deviceTimerActionBtn')) {
+        $('deviceTimerActionBtn').onclick = (e) => {
+            e.stopPropagation();
+            closeDeviceTimer();
+        };
+    }
+
     if ($('deviceScreen')) {
         $('deviceScreen').onclick = (e) => {
-            if (e.target && (e.target.id === 'deviceMsgOkBtn' || e.target.id === 'deviceMsgSpeakBtn' || e.target.id === 'deviceMedConfirmBtn' || e.target.closest('#deviceFooterBar'))) return;
+            if (e.target && (e.target.id === 'deviceMsgOkBtn' || e.target.id === 'deviceMsgSpeakBtn' || e.target.id === 'deviceMedConfirmBtn' || e.target.closest('#deviceTimerOverlay') || e.target.closest('#deviceMenuOverlay') || e.target.closest('#deviceFooterBar'))) return;
             const screen = $('deviceScreen');
-            if (screen && (screen.classList.contains('showing-med') || screen.classList.contains('showing-msg'))) return;
-            showTemporaryGesture();
+            if (screen && (screen.classList.contains('showing-med') || screen.classList.contains('showing-msg') || screen.classList.contains('showing-timer'))) return;
+            toggleDeviceMenu();
         };
         // Automatic ambient gesture every 30 minutes over the clock, then fades back to clock
         setInterval(() => {
             showTemporaryGesture();
         }, 30 * 60 * 1000);
+    }
+    if ($('deviceMenuBackBtn')) {
+        $('deviceMenuBackBtn').onclick = (e) => {
+            e.stopPropagation();
+            closeDeviceMenu();
+        };
+    }
+    if ($('carouselPrevBtn')) {
+        $('carouselPrevBtn').onclick = (e) => {
+            e.stopPropagation();
+            stepDeviceCarousel(-1);
+        };
+    }
+    if ($('carouselNextBtn')) {
+        $('carouselNextBtn').onclick = (e) => {
+            e.stopPropagation();
+            stepDeviceCarousel(1);
+        };
+    }
+    if ($('deviceCarouselDots')) {
+        document.querySelectorAll('#deviceCarouselDots .carousel-dot').forEach((dot, idx) => {
+            dot.onclick = (e) => {
+                e.stopPropagation();
+                deviceCarouselIdx = idx;
+                renderDeviceCarousel(true);
+            };
+        });
+    }
+    if ($('deviceMenuOverlay')) {
+        let touchStartX = null;
+        $('deviceMenuOverlay').addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+        $('deviceMenuOverlay').addEventListener('touchend', (e) => {
+            if (touchStartX === null || !e.changedTouches || !e.changedTouches[0]) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            touchStartX = null;
+            if (Math.abs(dx) > 36) stepDeviceCarousel(dx < 0 ? 1 : -1);
+        }, { passive: true });
+    }
+    if ($('carouselActionBtn')) {
+        $('carouselActionBtn').onclick = (e) => {
+            e.stopPropagation();
+            const slide = DEVICE_CAROUSEL_SLIDES[deviceCarouselIdx];
+            if (!slide) return;
+            closeDeviceMenu();
+            if (slide.key === 'summary' && $('summaryBtn')) $('summaryBtn').click();
+            if (slide.key === 'callme' && $('callMeBtn')) $('callMeBtn').click();
+            if (slide.key === 'timer' && $('timerBtn')) $('timerBtn').click();
+            if (slide.key === 'flashlight' && $('flashlightBtn')) $('flashlightBtn').click();
+        };
+    }
+    if ($('deviceSosHoldBtn')) {
+        const startSosHold = (e) => {
+            e.stopPropagation();
+            if (sosHoldRaf) return;
+            sosHoldTriggered = false;
+            sosHoldStart = performance.now();
+            const HOLD_MS = 2000;
+            const tick = (now) => {
+                const elapsed = now - sosHoldStart;
+                const pct = Math.min(100, (elapsed / HOLD_MS) * 100);
+                if ($('sosHoldFill')) $('sosHoldFill').style.width = `${pct}%`;
+                if ($('sosHoldLabel')) {
+                    const rem = Math.max(0.1, (HOLD_MS - elapsed) / 1000).toFixed(1);
+                    $('sosHoldLabel').textContent = elapsed >= HOLD_MS ? 'Enviando SOS...' : `Mantén ${rem}s...`;
+                }
+                if (elapsed >= HOLD_MS) {
+                    sosHoldTriggered = true;
+                    sosHoldRaf = null;
+                    if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
+                    closeDeviceMenu();
+                    if ($('sosTestBtn')) $('sosTestBtn').click();
+                    return;
+                }
+                sosHoldRaf = requestAnimationFrame(tick);
+            };
+            sosHoldRaf = requestAnimationFrame(tick);
+        };
+        const releaseSosHold = (e) => {
+            if (e) e.stopPropagation();
+            if (!sosHoldTriggered && sosHoldStart) {
+                cancelSosHold();
+                showToast('Protección SOS', 'Mantén pulsado 2 segundos seguidos para evitar envíos por error', 'info');
+            }
+        };
+        $('deviceSosHoldBtn').addEventListener('pointerdown', startSosHold);
+        $('deviceSosHoldBtn').addEventListener('pointerup', releaseSosHold);
+        $('deviceSosHoldBtn').addEventListener('pointerleave', () => { if (!sosHoldTriggered && sosHoldStart) cancelSosHold(); });
+        $('deviceSosHoldBtn').addEventListener('pointercancel', () => cancelSosHold());
     }
     if ($('deviceFooterBar')) {
         $('deviceFooterBar').onclick = (e) => {
@@ -1332,25 +1882,37 @@ function speakFamilyMessage(msgText) {
     if ($('deviceMedConfirmBtn')) {
         $('deviceMedConfirmBtn').onclick = (e) => {
             e.stopPropagation();
+            const currentSlot = deviceMedQueue[deviceMedIndex];
+            if (currentSlot) {
+                const hist = JSON.parse(localStorage.getItem('tomasMC') || '[]');
+                hist.push({
+                    fecha: new Date().toISOString(),
+                    paciente: currentSlot.paciente || 'MAMÁ',
+                    pastilla: currentSlot.nombre,
+                    cantidad: currentSlot.cant,
+                    hora: currentSlot.hora
+                });
+                localStorage.setItem('tomasMC', JSON.stringify(hist));
+            }
             if (deviceMedIndex < deviceMedQueue.length - 1) {
                 deviceMedIndex++;
                 renderDeviceMedPage();
             } else {
-                const takenSlot = deviceMedQueue[deviceMedIndex];
+                stopAlarm();
                 const screen = $('deviceScreen');
                 if (screen) screen.classList.remove('showing-med');
                 showTemporaryGesture('happy');
-                if (takenSlot) {
+                if (currentSlot) {
                     fetch(`${SYNC_API}/api/device/${encodeURIComponent(getSyncCode())}/confirm`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            time: takenSlot.hora,
+                            time: currentSlot.hora,
                             tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid'
                         })
                     }).then(() => loadEcosystemState()).catch(() => { });
                 }
-                showToast('✓ Toma confirmada', 'Celebración en pantalla del reloj', 'success');
+                showToast('Alarma confirmada', 'Celebración en pantalla y registro guardado', 'success');
             }
         };
     }
@@ -1373,7 +1935,7 @@ function speakFamilyMessage(msgText) {
         $('summaryBtn').onclick = async () => {
             await loadEcosystemState();
             if (!latestDeviceSummary) return;
-            showToast('☀️ Resumen del día', latestDeviceSummary.slice(0, 75) + '...', 'info');
+            showToast('Resumen del día', latestDeviceSummary.slice(0, 75) + '...', 'info');
             speakWithNeno(latestDeviceSummary, 'summary');
         };
     }
@@ -1384,21 +1946,102 @@ function speakFamilyMessage(msgText) {
             deviceFlashlight = !deviceFlashlight;
             if (deviceFlashlight) screen.classList.remove('showing-face');
             screen.classList.toggle('is-flashlight', deviceFlashlight);
-            showToast(deviceFlashlight ? '🔦 Linterna encendida' : 'Linterna apagada', '', 'info');
+            showToast(deviceFlashlight ? 'Linterna encendida' : 'Linterna apagada', '', 'info');
+        };
+    }
+    if ($('callMeBtn')) {
+        $('callMeBtn').onclick = async () => {
+            showTemporaryGesture('happy');
+            try {
+                const res = await fetch(`${SYNC_API}/api/device/${encodeURIComponent(getSyncCode())}/callme`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{}'
+                });
+                const resData = res.ok ? await res.json() : {};
+                const sent = resData.sent || 0;
+                showToast(
+                    'Aviso "Llámame" enviado',
+                    sent > 0
+                        ? `Notificación enviada a ${sent} dispositivo(s)`
+                        : 'Enviado a Oracle (0 móviles suscritos aún — activa Push en Ajustes)',
+                    sent > 0 ? 'success' : 'info'
+                );
+            } catch {
+                showToast('Aviso "Llámame"', 'Sin conexión para enviar Push', 'warning');
+            }
+        };
+    }
+    if ($('inactivitySelect')) {
+        $('inactivitySelect').onchange = async () => {
+            const inactivityHour = parseInt($('inactivitySelect').value, 10);
+            try {
+                await fetch(`${SYNC_API}/api/safety/${encodeURIComponent(getSyncCode())}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ inactivityHour })
+                });
+                showToast('Aviso matinal guardado', inactivityHour ? `Aviso si no hay actividad antes de las ${inactivityHour === 12 ? '12:00 PM' : `${inactivityHour}:00 AM`}` : 'Alerta matinal desactivada', 'success');
+            } catch { }
+        };
+    }
+    if ($('homeCareToggle')) {
+        $('homeCareToggle').onchange = async () => {
+            const homeCareEnabled = $('homeCareToggle').checked;
+            try {
+                await fetch(`${SYNC_API}/api/safety/${encodeURIComponent(getSyncCode())}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ homeCareEnabled })
+                });
+                showToast(
+                    homeCareEnabled ? 'Aviso de cuidado activado' : 'Aviso de cuidado desactivado',
+                    homeCareEnabled ? 'Recordatorio amable diario a las 12:30 PM y 10:00 PM' : 'No se enviará el recordatorio diario',
+                    homeCareEnabled ? 'success' : 'info'
+                );
+            } catch { }
+        };
+    }
+    if ($('testHomeCareMiddayBtn')) {
+        $('testHomeCareMiddayBtn').onclick = () => {
+            const list = (homeCarePromptsData && homeCarePromptsData.midday && homeCarePromptsData.midday.length) ? homeCarePromptsData.midday : [];
+            if (!list.length) return;
+            const msg = list[homeCareMiddayIdx % list.length];
+            homeCareMiddayIdx++;
+            speakWithNeno(msg, 'homecare');
+            showToast('Ejemplo 12:30 PM', msg, 'info');
+        };
+    }
+    if ($('testHomeCareNightBtn')) {
+        $('testHomeCareNightBtn').onclick = () => {
+            const list = (homeCarePromptsData && homeCarePromptsData.night && homeCarePromptsData.night.length) ? homeCarePromptsData.night : [];
+            if (!list.length) return;
+            const msg = list[homeCareNightIdx % list.length];
+            homeCareNightIdx++;
+            speakWithNeno(msg, 'homecare');
+            showToast('Ejemplo 10:00 PM', msg, 'info');
         };
     }
     if ($('sosTestBtn')) {
         $('sosTestBtn').onclick = async () => {
             showTemporaryGesture('alert');
             try {
-                await fetch(`${SYNC_API}/api/device/${encodeURIComponent(getSyncCode())}/sos`, {
+                const res = await fetch(`${SYNC_API}/api/device/${encodeURIComponent(getSyncCode())}/sos`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: '{}'
                 });
-                showToast('🚨 Alerta SOS enviada', 'Notificación enviada a los dispositivos vinculados', 'warning');
+                const resData = res.ok ? await res.json() : {};
+                const sent = resData.sent || 0;
+                showToast(
+                    'Alerta SOS enviada',
+                    sent > 0
+                        ? `Notificación enviada a ${sent} dispositivo(s) vinculados`
+                        : 'Enviado a Oracle (0 móviles suscritos aún — activa Push en Ajustes)',
+                    'warning'
+                );
             } catch {
-                showToast('🚨 SOS (modo local)', 'Sin conexión para enviar Push', 'warning');
+                showToast('SOS (modo local)', 'Sin conexión para enviar Push', 'warning');
             }
         };
     }
@@ -1409,6 +2052,43 @@ function speakFamilyMessage(msgText) {
             speakWithNeno(`El versículo del día es: ${text}`, 'verse');
         };
     }
+    if ($('citySearchBtn') && $('citySearchInput')) {
+        $('citySearchBtn').onclick = () => searchCitiesOpenMeteo($('citySearchInput').value);
+        $('citySearchInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchCitiesOpenMeteo($('citySearchInput').value);
+            }
+        });
+    }
+    if ($('detectLocationBtn')) {
+        $('detectLocationBtn').onclick = () => {
+            if (!('geolocation' in navigator)) {
+                showToast('No disponible', 'Usa el buscador de ciudad arriba', 'warning');
+                return;
+            }
+            if ($('locationStatus')) $('locationStatus').textContent = 'Obteniendo ubicación exacta...';
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const { latitude, longitude } = pos.coords;
+                let cityLabel = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+                try {
+                    const geo = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=es`);
+                    if (geo.ok) {
+                        const gd = await geo.json();
+                        const city = gd.city || gd.locality || gd.principalSubdivision || '';
+                        const country = gd.countryName || '';
+                        if (city) cityLabel = country ? `${city}, ${country}` : city;
+                    }
+                } catch { }
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
+                await saveDeviceLocation(cityLabel, latitude, longitude, tz);
+            }, () => {
+                if ($('locationStatus')) $('locationStatus').textContent = 'Permiso denegado. Busca tu ciudad manualmente arriba.';
+                showToast('Ubicación bloqueada', 'Escribe tu ciudad en el buscador', 'warning');
+            }, { timeout: 8000 });
+        };
+    }
+
     loadEcosystemState();
 
     if ($('familyMsgInput') && $('msgCharCount')) {
@@ -1477,7 +2157,7 @@ function speakFamilyMessage(msgText) {
                         screen.classList.add('showing-msg', 'is-msg-alert');
                     }
                     setTimeout(() => speakFamilyMessage(text), 650);
-                    showToast('💌 Mensaje enviado', 'Sonó alerta, se lee en voz alta y destella hasta leerlo', 'success');
+                    showToast('Mensaje enviado', 'Sonó alerta, se lee en voz alta y destella hasta leerlo', 'success');
                 }
             } catch {
                 showToast('Sin conexión', 'No se pudo enviar el mensaje', 'warning');
@@ -1591,7 +2271,7 @@ $('addBtn').onclick = () => {
     photoPreview.classList.remove('active');
     photoZone.style.display = 'block';
 
-    showToast('✅ Medicamento agregado', `${upper(n)} agregado para ${upper(p)}`, 'success');
+    showToast('Medicamento agregado', `${upper(n)} agregado para ${upper(p)}`, 'success');
     setTimeout(() => {
         cambiarPestaña('medicamentos');
         render();
@@ -1607,7 +2287,7 @@ $('calBtn').onclick = () => {
     if (!tomas.length) {
         body.innerHTML = `
                     <div class="empty">
-                        <div class="empty-icon">📅</div>
+                        <div class="empty-icon">${UI_SVG.calendar}</div>
                         <p class="empty-text">Sin registros aún</p>
                     </div>
                 `;
@@ -1618,8 +2298,9 @@ $('calBtn').onclick = () => {
                 weekday: 'short',
                 day: 'numeric',
                 month: 'short',
-                hour: '2-digit',
-                minute: '2-digit'
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
             });
             return `
                         <div class="cal-item">
@@ -1627,7 +2308,7 @@ $('calBtn').onclick = () => {
                                 <span class="cal-item-name">${upper(t.pastilla)}</span>
                                 <span class="cal-item-date">${fecha}</span>
                             </div>
-                            <div class="cal-item-detail">${upper(t.paciente)} · ${t.cantidad}u a las ${t.hora}</div>
+                            <div class="cal-item-detail">${upper(t.paciente)} · ${t.cantidad}u a las ${formatTime12h(t.hora)}</div>
                         </div>
                     `;
         }).join('');
@@ -1637,30 +2318,6 @@ $('calBtn').onclick = () => {
 };
 
 $('calClose').onclick = () => calModal.classList.remove('open');
-
-$('alertClose').onclick = () => {
-    alertModal.classList.remove('open');
-    stopAlarm();
-};
-
-$('alertTake').onclick = () => {
-    medsActuales.forEach(med => {
-        const hist = JSON.parse(localStorage.getItem('tomasMC') || '[]');
-        hist.push({
-            fecha: new Date().toISOString(),
-            paciente: med.paciente,
-            pastilla: med.nombre,
-            cantidad: med.cantidad,
-            hora: horaActual
-        });
-        localStorage.setItem('tomasMC', JSON.stringify(hist));
-    });
-
-    alertModal.classList.remove('open');
-    stopAlarm();
-
-    showToast('✓ Registrado en historial', 'La toma ha sido registrada correctamente', 'success');
-};
 
 $('testBtn').onclick = (e) => {
     if (e) e.stopPropagation();
@@ -1708,19 +2365,19 @@ $('saveAddTime').onclick = () => {
     const cantidad = $('newCant').value;
 
     if (!horaValue) {
-        showToast('⏰ Hora requerida', 'Selecciona una hora', 'warning');
+        showToast('Hora requerida', 'Selecciona una hora', 'warning');
         return;
     }
 
     if (!cantidad || parseFloat(cantidad) <= 0) {
-        showToast('⚠️ Cantidad inválida', 'Ingresa una cantidad válida', 'warning');
+        showToast('Cantidad inválida', 'Ingresa una cantidad válida', 'warning');
         return;
     }
 
     if (currentMedForAddTime) {
         const m = meds[currentMedForAddTime];
         if (m.horas.some(x => x.h === horaValue)) {
-            showToast('⚠️ Hora duplicada', 'Esta hora ya existe', 'warning');
+            showToast('Hora duplicada', 'Esta hora ya existe', 'warning');
             return;
         }
 
@@ -1732,7 +2389,7 @@ $('saveAddTime').onclick = () => {
         addTimeModal.classList.remove('open');
         currentMedForAddTime = null;
 
-        showToast('✅ Hora agregada', `${horaValue} · ${cantidad}u`, 'success');
+        showToast('Hora agregada', `${horaValue} · ${cantidad}u`, 'success');
     }
 };
 
@@ -1752,7 +2409,7 @@ $('saveEditTime').onclick = () => {
     const m = meds[editingTimeData.medId];
 
     if (!newHora || !newCant) {
-        showToast('⚠️ Campos requeridos', 'Completa hora y cantidad', 'warning');
+        showToast('Campos requeridos', 'Completa hora y cantidad', 'warning');
         return;
     }
 
@@ -1760,7 +2417,7 @@ $('saveEditTime').onclick = () => {
     if (idx === -1) return;
 
     if (newHora !== editingTimeData.oldHora && m.horas.some(x => x.h === newHora)) {
-        showToast('⚠️ Hora duplicada', 'Esta hora ya existe', 'warning');
+        showToast('Hora duplicada', 'Esta hora ya existe', 'warning');
         return;
     }
 
@@ -1774,7 +2431,7 @@ $('saveEditTime').onclick = () => {
     editTimeModal.classList.remove('open');
     editingTimeData = null;
 
-    showToast('✅ Horario actualizado', `${oldHora} → ${newHora}`, 'success');
+    showToast('Horario actualizado', `${oldHora} → ${newHora}`, 'success');
 };
 
 $('deleteTime').onclick = () => {
@@ -1792,7 +2449,7 @@ $('deleteTime').onclick = () => {
             editTimeModal.classList.remove('open');
             editingTimeData = null;
 
-            showToast('✅ Horario eliminado', `Hora ${oldHora} eliminada`, 'success');
+            showToast('Horario eliminado', `Hora ${oldHora} eliminada`, 'success');
         }
     }
 };
@@ -1802,11 +2459,10 @@ $('cancelEditTime').onclick = () => {
     editingTimeData = null;
 };
 
-[alertModal, detailModal, editTimeModal, calModal, addTimeModal].forEach(modal => {
+[detailModal, editTimeModal, calModal, addTimeModal].forEach(modal => {
     modal.onclick = e => {
         if (e.target === modal) {
             modal.classList.remove('open');
-            if (modal === alertModal) stopAlarm();
             if (modal === editTimeModal) editingTimeData = null;
             if (modal === addTimeModal) currentMedForAddTime = null;
         }
@@ -1830,7 +2486,7 @@ if ('serviceWorker' in navigator) {
                     localStorage.setItem('tomasMC', JSON.stringify(hist));
                 });
                 stopAlarm();
-                showToast('✓ Toma registrada', 'Desde notificación', 'success');
+                showToast('Toma registrada', 'Desde notificación', 'success');
             }
         } else if (event.data && event.data.type === 'OPEN_ALARM_FROM_PUSH') {
             openAlarmFromPush(event.data.time, event.data.meds);
@@ -1859,15 +2515,32 @@ window.onbeforeunload = () => {
 
 function updateClockAndGreeting() {
     const now = new Date();
-    const h = now.getHours();
-    const m = now.getMinutes().toString().padStart(2, '0');
-    const hh = h.toString().padStart(2, '0');
+    let hh24 = now.getHours().toString().padStart(2, '0');
+    let mm = now.getMinutes().toString().padStart(2, '0');
+    let hNum = now.getHours();
+    let dateObj = now;
 
+    if (activeDeviceTimezone) {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: activeDeviceTimezone,
+                hour: '2-digit', minute: '2-digit', hour12: false
+            }).formatToParts(now);
+            const getP = t => parts.find(p => p.type === t)?.value || '00';
+            hNum = parseInt(getP('hour'), 10) % 24;
+            hh24 = String(hNum).padStart(2, '0');
+            mm = getP('minute');
+        } catch { }
+    }
+
+    const p12 = formatTime12hParts(`${hh24}:${mm}`);
     const clockEl = $('liveClock');
-    if (clockEl) clockEl.textContent = `${hh}:${m}`;
-    if ($('deviceBigTime')) $('deviceBigTime').textContent = `${hh}:${m}`;
+    if (clockEl) clockEl.textContent = p12.full;
+    if ($('deviceBigTime')) $('deviceBigTime').textContent = p12.time;
+    if ($('deviceAmPm')) $('deviceAmPm').textContent = p12.ampm;
     if ($('deviceDateSub')) {
-        $('deviceDateSub').textContent = now.toLocaleDateString('es-ES', {
+        $('deviceDateSub').textContent = dateObj.toLocaleDateString('es-ES', {
+            timeZone: activeDeviceTimezone || undefined,
             weekday: 'short',
             day: 'numeric',
             month: 'short'
@@ -1876,8 +2549,8 @@ function updateClockAndGreeting() {
 
     const dateEl = $('headerDate');
     if (dateEl) {
-        const saludo = h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
-        const fecha = now.toLocaleDateString('es-ES', {
+        const saludo = hNum < 12 ? 'Buenos días' : hNum < 20 ? 'Buenas tardes' : 'Buenas noches';
+        const fecha = dateObj.toLocaleDateString('es-ES', {
             weekday: 'long',
             day: 'numeric',
             month: 'long'
@@ -1926,16 +2599,22 @@ function updateNextDoseCard() {
     allDoses.sort((a, b) => a.diff - b.diff);
     const next = allDoses[0];
     const sameTimeCount = allDoses.filter(d => d.hora === next.hora).length;
-    timeEl.textContent = next.hora;
+    const nextTime12 = formatTime12h(next.hora);
+    timeEl.textContent = nextTime12;
     nameEl.textContent = upper(next.nombre);
     const unidad = next.cant === 1 ? 'pastilla' : 'pastillas';
     subEl.textContent = `${upper(next.paciente)} · ${next.cant} ${unidad}${next.isTomorrow ? ' (mañana)' : ''}`;
     if (nextMedEl) {
-        nextMedEl.textContent = sameTimeCount > 1
-            ? `💊 ${next.hora} · ${sameTimeCount} medicinas`
-            : `💊 ${next.hora} · ${next.nombre}`;
+        nextMedEl.innerHTML = sameTimeCount > 1
+            ? `${UI_SVG.alarm}<span>${nextTime12} · ${sameTimeCount} alarmas</span>`
+            : `${UI_SVG.alarm}<span>${nextTime12} · </span>`;
+        if (sameTimeCount <= 1) {
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = next.nombre;
+            nextMedEl.querySelector('span').appendChild(nameSpan);
+        }
     }
-    if (ecoSummaryEl) ecoSummaryEl.textContent = `Alarmas · Próxima: ${next.hora} (${next.nombre})`;
+    if (ecoSummaryEl) ecoSummaryEl.textContent = `Alarmas · Próxima: ${nextTime12} (${next.nombre})`;
 }
 
 const shareShortcutBtn = document.getElementById('shareShortcutBtn');
@@ -1947,19 +2626,19 @@ if (shareShortcutBtn) {
         const currentMeds = JSON.parse(localStorage.getItem('medsMC2') || '{}');
         const entries = Object.values(currentMeds);
         let lines = [];
-        lines.push('⏰ *NENNO KIN — Tus alarmas programadas*');
+        lines.push('*NENNO KIN — Tus alarmas programadas*');
         lines.push('');
-        lines.push('1️⃣ *Instala NENNO KIN en tu iPhone:*');
+        lines.push('1. *Instala NENNO KIN en tu iPhone:*');
         lines.push('Abre este enlace en Safari, toca *Compartir* (cuadrado con flecha) y elige *"Añadir a pantalla de inicio"*:');
         lines.push(appLink);
         lines.push('');
 
         if (entries.length > 0) {
-            lines.push('2️⃣ *Tus horarios programados:*');
+            lines.push('2. *Tus horarios programados:*');
             entries.forEach(med => {
                 (med.horas || []).forEach(slot => {
                     const cant = slot.cant || 1;
-                    lines.push(`⏰ *${slot.h}* — ${med.nombre} (${cant} ${cant == 1 ? 'pastilla' : 'pastillas'})`);
+                    lines.push(`• *${formatTime12h(slot.h)}* — ${med.nombre} (${cant} ${cant == 1 ? 'pastilla' : 'pastillas'})`);
                 });
             });
         }
