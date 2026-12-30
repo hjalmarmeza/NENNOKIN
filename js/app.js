@@ -1364,6 +1364,13 @@ function applyDeviceTheme(theme) {
     if ($('deviceThemeSelect')) $('deviceThemeSelect').value = clean;
 }
 
+function applyDeviceVolumeUI(vol) {
+    const clean = ['suave', 'medio', 'alto'].includes(vol) ? vol : 'medio';
+    document.querySelectorAll('.volume-seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.volume === clean);
+    });
+}
+
 function showTemporaryGesture(forcedMood) {
     const screen = $('deviceScreen');
     if (!screen || deviceFlashlight) return;
@@ -1513,6 +1520,12 @@ async function loadEcosystemState() {
         }
         if (data.theme) {
             applyDeviceTheme(data.theme);
+        }
+        if (data.volume) {
+            applyDeviceVolumeUI(data.volume);
+        }
+        if (data.nightDim !== undefined && $('nightDimToggle')) {
+            $('nightDimToggle').checked = Boolean(data.nightDim);
         }
         if (data.accent) {
             applyDeviceAccent(data.accent);
@@ -2153,6 +2166,42 @@ function speakFamilyMessage(msgText) {
                     homeCareEnabled ? 'Aviso de cuidado activado' : 'Aviso de cuidado desactivado',
                     homeCareEnabled ? 'Recordatorio amable diario a las 12:30 PM y 10:00 PM' : 'No se enviará el recordatorio diario',
                     homeCareEnabled ? 'success' : 'info'
+                );
+            } catch { }
+        };
+    }
+    document.querySelectorAll('.volume-seg-btn').forEach(btn => {
+        btn.onclick = async () => {
+            const volume = btn.dataset.volume || 'medio';
+            applyDeviceVolumeUI(volume);
+            try {
+                const res = await fetch(`${SYNC_API}/api/safety/${encodeURIComponent(getSyncCode())}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ volume })
+                });
+                if (res.ok) {
+                    const labels = { suave: 'Suave', medio: 'Medio', alto: 'Alto' };
+                    showToast('Volumen actualizado', `El reloj usará nivel ${labels[volume] || 'Medio'}`, 'success');
+                }
+            } catch {
+                showToast('Sin conexión', 'No se pudo guardar el volumen', 'warning');
+            }
+        };
+    });
+    if ($('nightDimToggle')) {
+        $('nightDimToggle').onchange = async () => {
+            const nightDim = $('nightDimToggle').checked;
+            try {
+                await fetch(`${SYNC_API}/api/safety/${encodeURIComponent(getSyncCode())}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nightDim })
+                });
+                showToast(
+                    nightDim ? 'Atenuación nocturna activada' : 'Atenuación nocturna desactivada',
+                    nightDim ? 'La pantalla bajará su brillo entre las 10:30 PM y las 7:00 AM' : 'Mantendrá brillo estándar de noche',
+                    nightDim ? 'success' : 'info'
                 );
             } catch { }
         };

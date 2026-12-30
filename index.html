@@ -17,7 +17,7 @@
         rel="stylesheet">
 
     <script src="js/sw-register.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261230f">
+    <link rel="stylesheet" href="css/style.css?v=20261230g">
 </head>
 
 <body>
@@ -415,8 +415,28 @@
                     </div>
 
                     <div class="sync-row">
+                        <label class="form-label" style="margin-bottom: 0.35rem;">Volumen del altavoz del reloj</label>
+                        <div class="segmented-3" id="deviceVolumeGroup" role="group" aria-label="Volumen del reloj">
+                            <button class="seg-btn volume-seg-btn" data-volume="suave" type="button">Suave</button>
+                            <button class="seg-btn volume-seg-btn active" data-volume="medio" type="button">Medio</button>
+                            <button class="seg-btn volume-seg-btn" data-volume="alto" type="button">Alto</button>
+                        </div>
+                        <small class="switch-hint" style="margin-top: 0.35rem;">Ajusta la potencia de la voz y los avisos en el dispositivo físico.</small>
+                    </div>
+
+                    <div class="sync-row">
+                        <div class="safety-toggle-head">
+                            <div>
+                                <label class="form-label" for="nightDimToggle" style="margin-bottom: 0.15rem;">Atenuación nocturna automática</label>
+                                <small class="switch-hint">Baja el brillo de la pantalla al mínimo entre las 10:30 PM y las 7:00 AM.</small>
+                            </div>
+                            <input type="checkbox" id="nightDimToggle" class="safety-checkbox" checked>
+                        </div>
+                    </div>
+
+                    <div class="sync-row">
                         <label class="form-label" style="margin-bottom: 0.25rem;">Seguimiento de alarmas sin confirmar</label>
-                        <small class="switch-hint eco-label-row" style="color: var(--success, #15803D); font-weight: 600;"><svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Activo automáticamente: si pasan 15 min sin confirmar una alarma en el reloj, recibirás un aviso en tu móvil.</span></small>
+                        <small class="switch-hint eco-label-row" style="color: var(--success, #15803D); font-weight: 600;"><svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Activo automáticamente: segundo aviso en el reloj a los 5 min y aviso a tu móvil si pasan 15 min sin confirmar.</span></small>
                     </div>
 
                     <div class="sync-row">
@@ -614,7 +634,7 @@
 
     <audio id="audio" preload="auto" loop></audio>
 
-    <script src="js/app.js?v=20261230f"></script>
+    <script src="js/app.js?v=20261230g"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

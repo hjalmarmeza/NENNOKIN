@@ -2502,6 +2502,36 @@ body.sim-mode .device-hardware-hint.sim-only {
     padding: 0.5rem 0.4rem;
 }
 
+.segmented-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    background: var(--bg-soft, #F1EFEA);
+    padding: 0.28rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color, #E5E0D5);
+}
+
+.seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, #525252);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.52rem 0.4rem;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.seg-btn.active {
+    background: #112A24;
+    color: #FAF9F6;
+    box-shadow: 0 2px 6px rgba(17, 42, 36, 0.16);
+}
+
 @keyframes toastSlideUp {
     from { opacity: 0; transform: translate(-50%, 10px); }
     to { opacity: 1; transform: translate(-50%, 0); }

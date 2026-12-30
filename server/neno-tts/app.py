@@ -106,7 +106,7 @@ def init_db() -> None:
                 tz TEXT
             )"""
         )
-        for col_def in ("city TEXT", "lat REAL", "lon REAL", "tz TEXT", "inactivity_hour INTEGER DEFAULT 0", "last_activity_at REAL", "last_inactivity_alert_date TEXT", "home_care_enabled INTEGER DEFAULT 1", "owner_name TEXT"):
+        for col_def in ("city TEXT", "lat REAL", "lon REAL", "tz TEXT", "inactivity_hour INTEGER DEFAULT 0", "last_activity_at REAL", "last_inactivity_alert_date TEXT", "home_care_enabled INTEGER DEFAULT 1", "owner_name TEXT", "volume TEXT DEFAULT 'medio'", "night_dim INTEGER DEFAULT 1"):
             try:
                 conn.execute(f"ALTER TABLE device_prefs ADD COLUMN {col_def}")
             except sqlite3.OperationalError:
@@ -1239,11 +1239,13 @@ async def save_safety_settings(code: str, request: Request):
     body = await request.json()
     with get_conn() as conn:
         existing = conn.execute(
-            "SELECT inactivity_hour, home_care_enabled, owner_name FROM device_prefs WHERE code = ?", (code,)
+            "SELECT inactivity_hour, home_care_enabled, owner_name, volume, night_dim FROM device_prefs WHERE code = ?", (code,)
         ).fetchone()
         inactivity_hour = existing["inactivity_hour"] if (existing and existing["inactivity_hour"] is not None) else 0
         home_care_enabled = existing["home_care_enabled"] if (existing and existing["home_care_enabled"] is not None) else 1
         owner_name = (existing["owner_name"] or "") if existing else ""
+        volume = (existing["volume"] or "medio") if existing else "medio"
+        night_dim = existing["night_dim"] if (existing and existing["night_dim"] is not None) else 1
 
         if "inactivityHour" in body:
             try:
@@ -1255,14 +1257,44 @@ async def save_safety_settings(code: str, request: Request):
             home_care_enabled = 1 if bool(body.get("homeCareEnabled")) else 0
         if "ownerName" in body:
             owner_name = str(body.get("ownerName") or "").strip()[:30]
+        if "volume" in body:
+            v = str(body.get("volume") or "medio").strip().lower()
+            volume = v if v in ("suave", "medio", "alto") else "medio"
+        if "nightDim" in body:
+            night_dim = 1 if bool(body.get("nightDim")) else 0
 
         conn.execute(
-            """INSERT INTO device_prefs (code, inactivity_hour, home_care_enabled, owner_name, last_activity_at) VALUES (?, ?, ?, ?, ?)
-               ON CONFLICT(code) DO UPDATE SET inactivity_hour=excluded.inactivity_hour, home_care_enabled=excluded.home_care_enabled, owner_name=excluded.owner_name""",
-            (code, inactivity_hour, home_care_enabled, owner_name, time.time()),
+            """INSERT INTO device_prefs (code, inactivity_hour, home_care_enabled, owner_name, volume, night_dim, last_activity_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(code) DO UPDATE SET inactivity_hour=excluded.inactivity_hour, home_care_enabled=excluded.home_care_enabled, owner_name=excluded.owner_name, volume=excluded.volume, night_dim=excluded.night_dim""",
+            (code, inactivity_hour, home_care_enabled, owner_name, volume, night_dim, time.time()),
         )
         conn.commit()
-    return {"ok": True, "inactivityHour": inactivity_hour, "homeCareEnabled": bool(home_care_enabled), "ownerName": owner_name}
+    return {
+        "ok": True,
+        "inactivityHour": inactivity_hour,
+        "homeCareEnabled": bool(home_care_enabled),
+        "ownerName": owner_name,
+        "volume": volume,
+        "nightDim": bool(night_dim),
+    }
+
+
+@app.post("/api/device/{code}/volume")
+async def set_device_volume(code: str, request: Request):
+    code, err = require_authorized_device(code, mark_activated=True)
+    if err:
+        return err
+    body = await request.json()
+    v = str(body.get("volume") or "medio").strip().lower()
+    volume = v if v in ("suave", "medio", "alto") else "medio"
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO device_prefs (code, volume, last_activity_at) VALUES (?, ?, ?)
+               ON CONFLICT(code) DO UPDATE SET volume=excluded.volume, last_activity_at=excluded.last_activity_at""",
+            (code, volume, time.time()),
+        )
+        conn.commit()
+    return {"ok": True, "volume": volume}
 
 
 @app.get("/api/dates/{code}")
@@ -1344,7 +1376,7 @@ async def get_device_state(
     now_ts = time.time()
     with get_conn() as conn:
         sync_row = conn.execute("SELECT meds_json, tz FROM sync_records WHERE code = ?", (code,)).fetchone()
-        pref_row = conn.execute("SELECT theme, accent, city, lat, lon, tz, inactivity_hour, last_activity_at, home_care_enabled, owner_name FROM device_prefs WHERE code = ?", (code,)).fetchone()
+        pref_row = conn.execute("SELECT theme, accent, city, lat, lon, tz, inactivity_hour, last_activity_at, home_care_enabled, owner_name, volume, night_dim FROM device_prefs WHERE code = ?", (code,)).fetchone()
         msg_row = conn.execute(
             "SELECT text, at FROM messages WHERE code = ? AND expires_at > ?", (code, now_ts)
         ).fetchone()
@@ -1407,6 +1439,8 @@ async def get_device_state(
         "locationSet": location_set,
         "theme": "nocturno" if (pref_row and pref_row["theme"] == "nocturno") else "dia",
         "accent": pref_row["accent"] if pref_row else "auto",
+        "volume": (pref_row["volume"] if (pref_row and pref_row["volume"] in ("suave", "medio", "alto")) else "medio"),
+        "nightDim": True if (not pref_row or pref_row["night_dim"] is None) else bool(pref_row["night_dim"]),
         "inactivityHour": pref_row["inactivity_hour"] if (pref_row and pref_row["inactivity_hour"] is not None) else 0,
         "homeCareEnabled": True if (not pref_row or pref_row["home_care_enabled"] is None) else bool(pref_row["home_care_enabled"]),
         "homeCarePrompts": {"midday": HOME_CARE_MIDDAY, "night": HOME_CARE_NIGHT},

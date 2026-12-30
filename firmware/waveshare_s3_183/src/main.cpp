@@ -86,13 +86,19 @@ String cityName      = "Tu ciudad";
 String tzName        = "Europe/Madrid";
 String themeMode     = "dia";
 String accentHex     = "auto";
+String volumeLevel   = "medio";   // "suave" | "medio" | "alto"
+bool   nightDim      = true;
+bool   wifiOnline    = false;
+bool   lastSyncOk    = false;
 String time12Str     = "--:--";
 String ampmStr       = "AM";
 String hhmm24Str     = "00:00";
 String dateStr       = "---";
+String fullDateIso   = "";
 String verseStr      = "";
 String summaryText   = "";
 String activeMsg     = "";
+String cachedMedsJson = "[]";
 int    localMinutes  = 0;
 int    weatherTemp   = 20;
 bool   setupMode     = false;
@@ -109,7 +115,7 @@ enum UiScreen {
   SCR_GESTURE
 };
 UiScreen activeScreen = SCR_CLOCK;
-int  carouselIdx      = 0;      // 0:Resumen, 1:Llamame, 2:Timer, 3:Linterna, 4:SOS
+int  carouselIdx      = 0;      // 0:Resumen, 1:Llamame, 2:Timer, 3:Linterna, 4:Volumen, 5:SOS
 bool sosHolding       = false;
 unsigned long sosTouchStartMs = 0;
 
@@ -119,7 +125,7 @@ bool timerRunning      = false;
 bool timerDone         = false;
 unsigned long lastTimerTickMs = 0;
 
-// Medication queue for current minute
+// Medication queue for current minute + offline confirmation tracking
 struct MedAlertItem {
   String nombre;
   String cantText;
@@ -132,20 +138,27 @@ int  dueIdx   = 0;
 String nextMedFooter = "Sin tomas pendientes";
 String lastAlertedMinute = "";
 String lastMsgShown = "";
+String confirmedOfflineDay = "";
+String confirmedOfflineSlots[16];
+int    confirmedOfflineCount = 0;
+unsigned long medAlarmStartMs = 0;
+bool          medEscalated5m  = false;
 
 // Timings & Flash visual
-unsigned long lastSyncMs        = 0;
-unsigned long lastGestureMs     = 0;
-unsigned long gestureEndMs      = 0;
-unsigned long msgFlashMs        = 0;
-bool          msgFlashInvert    = false;
-unsigned long btnPressStartMs   = 0;
-bool          btnSosTriggered   = false;
-int           lastTouchX        = 0;
-int           lastTouchY        = 0;
-bool          touchDown         = false;
-unsigned long touchDownMs       = 0;
-int           touchStartX       = 0;
+unsigned long lastSyncMs            = 0;
+unsigned long lastMinuteTickMs      = 0;
+unsigned long lastUserInteractionMs = 0;
+unsigned long lastGestureMs         = 0;
+unsigned long gestureEndMs          = 0;
+unsigned long msgFlashMs            = 0;
+bool          msgFlashInvert        = false;
+unsigned long btnPressStartMs       = 0;
+bool          btnSosTriggered       = false;
+int           lastTouchX            = 0;
+int           lastTouchY            = 0;
+bool          touchDown             = false;
+unsigned long touchDownMs           = 0;
+int           touchStartX           = 0;
 
 // Forward declarations
 void renderActiveScreen();
@@ -198,9 +211,40 @@ void initAudioCodec() {
   Wire.endTransmission();
 }
 
+int getVolumeAmplitude() {
+  if (volumeLevel == "suave") return 3200;
+  if (volumeLevel == "alto")  return 14500;
+  return 8500;
+}
+
+uint8_t getTargetBrightness() {
+  bool isNightWindow = (themeMode == "nocturno") || (localMinutes >= 1350) || (localMinutes < 420); // >= 22:30 or < 07:00
+  if (nightDim && isNightWindow) {
+    bool recentlyTouched = (lastUserInteractionMs > 0) && (millis() - lastUserInteractionMs < 20000UL);
+    return recentlyTouched ? 135 : 28;
+  }
+  return 155;
+}
+
+void formatMinutesToClock(int totalMin) {
+  totalMin = ((totalMin % 1440) + 1440) % 1440;
+  int h24 = totalMin / 60;
+  int m   = totalMin % 60;
+  char buf24[8];
+  snprintf(buf24, sizeof(buf24), "%02d:%02d", h24, m);
+  hhmm24Str = String(buf24);
+  int h12 = h24 % 12;
+  if (h12 == 0) h12 = 12;
+  char buf12[8];
+  snprintf(buf12, sizeof(buf12), "%d:%02d", h12, m);
+  time12Str = String(buf12);
+  ampmStr = (h24 < 12) ? "AM" : "PM";
+}
+
 void playToneChime(int freqHz, int durationMs) {
   const int sampleRate = 16000;
   const int totalSamples = (sampleRate * durationMs) / 1000;
+  const float amp = (float)getVolumeAmplitude();
   int16_t buf[128];
   float phase = 0.0f;
   float step = (2.0f * PI * freqHz) / sampleRate;
@@ -209,7 +253,7 @@ void playToneChime(int freqHz, int durationMs) {
   while (written < totalSamples) {
     int n = min(64, totalSamples - written);
     for (int i = 0; i < n; i++) {
-      int16_t val = (int16_t)(sinf(phase) * 9000.0f);
+      int16_t val = (int16_t)(sinf(phase) * amp);
       buf[i * 2] = val;
       buf[i * 2 + 1] = val;
       phase += step;
@@ -357,22 +401,135 @@ void startSetupPortal() {
 }
 
 // ============================================================================
-// Oracle Cloud Sync & Actions
+// Offline-resilient Schedule Evaluation & Oracle Cloud Sync
 // ============================================================================
+bool isSlotConfirmedLocal(const String& hhmm, JsonArray* cloudConfirmed) {
+  if (cloudConfirmed) {
+    for (JsonVariant v : *cloudConfirmed) {
+      if (String(v.as<const char*>()) == hhmm) return true;
+    }
+  }
+  if (confirmedOfflineDay == fullDateIso) {
+    for (int i = 0; i < confirmedOfflineCount; i++) {
+      if (confirmedOfflineSlots[i] == hhmm) return true;
+    }
+  }
+  return false;
+}
+
+void markSlotConfirmedOffline(const String& hhmm) {
+  if (confirmedOfflineDay != fullDateIso) {
+    confirmedOfflineDay = fullDateIso;
+    confirmedOfflineCount = 0;
+  }
+  for (int i = 0; i < confirmedOfflineCount; i++) {
+    if (confirmedOfflineSlots[i] == hhmm) return;
+  }
+  if (confirmedOfflineCount < 16) {
+    confirmedOfflineSlots[confirmedOfflineCount++] = hhmm;
+  }
+}
+
+void evaluateMedsSchedule(JsonArray medsArr, JsonArray* cloudConfirmed) {
+  dueCount = 0;
+  int bestDiff = 99999;
+  String nextName = "";
+  String nextTime = "";
+  for (JsonObject m : medsArr) {
+    String mName = m["nombre"] | "Aviso";
+    JsonArray horas = m["horas"].as<JsonArray>();
+    for (JsonObject slot : horas) {
+      String sh = slot["h"] | "";
+      if (sh.length() < 5) continue;
+      int shM = sh.substring(0, 2).toInt() * 60 + sh.substring(3, 5).toInt();
+      int cant = slot["cant"] | 1;
+      bool conf = isSlotConfirmedLocal(sh, cloudConfirmed);
+      if (!conf && sh == hhmm24Str && dueCount < MAX_DUE_MEDS) {
+        dueMeds[dueCount].nombre = mName;
+        dueMeds[dueCount].cantText = String(cant) + (cant == 1 ? " pastilla" : " pastillas");
+        dueMeds[dueCount].hora = sh;
+        dueCount++;
+      }
+      int diff = shM - localMinutes;
+      if (diff < 0) diff += 1440;
+      if (!conf && diff < bestDiff) {
+        bestDiff = diff;
+        nextName = mName;
+        nextTime = sh;
+      }
+    }
+  }
+  nextMedFooter = nextName.length() > 0 ? (nextTime + " · " + nextName) : "Sin tomas pendientes";
+
+  if (dueCount > 0 && hhmm24Str != lastAlertedMinute && activeScreen != SCR_MED_ALARM) {
+    lastAlertedMinute = hhmm24Str;
+    dueIdx = 0;
+    medAlarmStartMs = millis();
+    medEscalated5m = false;
+    activeScreen = SCR_MED_ALARM;
+    speakWithOracle("Es hora de " + dueMeds[0].nombre + ", " + dueMeds[0].cantText);
+  }
+}
+
+void evaluateOfflineMedsCache() {
+  if (cachedMedsJson.isEmpty()) return;
+  JsonDocument medsDoc;
+  if (deserializeJson(medsDoc, cachedMedsJson) == DeserializationError::Ok) {
+    evaluateMedsSchedule(medsDoc.as<JsonArray>(), nullptr);
+  }
+}
+
+void saveOfflineCacheToPrefs() {
+  prefs.putString("theme", themeMode);
+  prefs.putString("accent", accentHex);
+  prefs.putString("city", cityName);
+  prefs.putString("tz", tzName);
+  prefs.putString("volume", volumeLevel);
+  prefs.putBool("nightDim", nightDim);
+  prefs.putString("meds", cachedMedsJson);
+  prefs.putInt("lastMin", localMinutes);
+  prefs.putString("lastDate", dateStr);
+  prefs.putString("fullDate", fullDateIso);
+}
+
+void loadOfflineCacheFromPrefs() {
+  themeMode      = prefs.getString("theme", "dia");
+  accentHex      = prefs.getString("accent", "auto");
+  cityName       = prefs.getString("city", "Tu ciudad");
+  tzName         = prefs.getString("tz", "Europe/Madrid");
+  volumeLevel    = prefs.getString("volume", "medio");
+  nightDim       = prefs.getBool("nightDim", true);
+  cachedMedsJson = prefs.getString("meds", "[]");
+  localMinutes   = prefs.getInt("lastMin", 480);
+  dateStr        = prefs.getString("lastDate", "--/--");
+  fullDateIso    = prefs.getString("fullDate", "");
+  formatMinutesToClock(localMinutes);
+  evaluateOfflineMedsCache();
+}
+
 void syncWithCloud() {
-  if (WiFi.status() != WL_CONNECTED || familyCode.isEmpty()) return;
+  wifiOnline = (WiFi.status() == WL_CONNECTED);
+  if (!wifiOnline || familyCode.isEmpty()) {
+    lastSyncOk = false;
+    needsRedraw = true;
+    return;
+  }
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
   String url = String(API_BASE) + "/api/device/" + urlEncode(familyCode);
 
-  if (!http.begin(client, url)) return;
+  if (!http.begin(client, url)) {
+    lastSyncOk = false;
+    return;
+  }
   http.setTimeout(7000);
   int httpCode = http.GET();
   if (httpCode == 200) {
     JsonDocument doc;
     DeserializationError err = deserializeJson(doc, http.getString());
     if (!err) {
+      lastSyncOk  = true;
       themeMode   = doc["theme"] | "dia";
       accentHex   = doc["accent"] | "auto";
       cityName    = doc["city"] | "Tu ciudad";
@@ -380,13 +537,21 @@ void syncWithCloud() {
       ownerName   = doc["ownerName"] | "";
       verseStr    = doc["verse"] | "";
       summaryText = doc["summary"] | "";
+      volumeLevel = doc["volume"] | "medio";
+      nightDim    = doc["nightDim"].isNull() ? true : doc["nightDim"].as<bool>();
 
       if (!doc["clock"].isNull()) {
         time12Str    = doc["clock"]["hhmm12"] | "--:--";
         ampmStr      = doc["clock"]["ampm"] | "AM";
         hhmm24Str    = doc["clock"]["hhmm"] | "00:00";
         localMinutes = doc["clock"]["minutes"] | 0;
+        lastMinuteTickMs = millis();
         String rawDate = doc["clock"]["date"] | "";
+        if (rawDate != fullDateIso) {
+          confirmedOfflineDay = rawDate;
+          confirmedOfflineCount = 0;
+        }
+        fullDateIso = rawDate;
         dateStr = rawDate.length() >= 10 ? (rawDate.substring(8, 10) + "/" + rawDate.substring(5, 7)) : rawDate;
       }
       if (!doc["weather"].isNull()) {
@@ -406,63 +571,20 @@ void syncWithCloud() {
           speakWithOracle(activeMsg);
         }
       } else if (newMsg.isEmpty() && !activeMsg.isEmpty()) {
-        // Cleared from another house device
         activeMsg = "";
         if (activeScreen == SCR_MESSAGE) activeScreen = SCR_CLOCK;
       }
 
-      // Confirmed times today
       JsonArray confArr = doc["confirmedTodayTimes"].as<JsonArray>();
-      auto isConfirmed = [&](const String& h) {
-        for (JsonVariant v : confArr) {
-          if (String(v.as<const char*>()) == h) return true;
-        }
-        return false;
-      };
-
-      // Find next medication & any due alarm right now
-      dueCount = 0;
-      int bestDiff = 99999;
-      String nextName = "";
-      String nextTime = "";
       JsonArray medsArr = doc["meds"].as<JsonArray>();
-      for (JsonObject m : medsArr) {
-        String mName = m["nombre"] | "Aviso";
-        JsonArray horas = m["horas"].as<JsonArray>();
-        for (JsonObject slot : horas) {
-          String sh = slot["h"] | "";
-          if (sh.length() < 5) continue;
-          int shM = sh.substring(0, 2).toInt() * 60 + sh.substring(3, 5).toInt();
-          int cant = slot["cant"] | 1;
-          if (!isConfirmed(sh) && sh == hhmm24Str && dueCount < MAX_DUE_MEDS) {
-            dueMeds[dueCount].nombre = mName;
-            dueMeds[dueCount].cantText = String(cant) + (cant == 1 ? " pastilla" : " pastillas");
-            dueMeds[dueCount].hora = sh;
-            dueCount++;
-          }
-          int diff = shM - localMinutes;
-          if (diff < 0) diff += 1440;
-          if (!isConfirmed(sh) && diff < bestDiff) {
-            bestDiff = diff;
-            nextName = mName;
-            nextTime = sh;
-          }
-        }
-      }
-      if (nextName.length() > 0) {
-        nextMedFooter = nextTime + " · " + nextName;
-      } else {
-        nextMedFooter = "Sin tomas pendientes";
-      }
-
-      if (dueCount > 0 && hhmm24Str != lastAlertedMinute && activeScreen != SCR_MED_ALARM) {
-        lastAlertedMinute = hhmm24Str;
-        dueIdx = 0;
-        activeScreen = SCR_MED_ALARM;
-        speakWithOracle("Es hora de " + dueMeds[0].nombre + ", " + dueMeds[0].cantText);
-      }
+      cachedMedsJson = "";
+      serializeJson(medsArr, cachedMedsJson);
+      saveOfflineCacheToPrefs();
+      evaluateMedsSchedule(medsArr, &confArr);
       needsRedraw = true;
     }
+  } else {
+    lastSyncOk = false;
   }
   http.end();
 }
@@ -497,14 +619,23 @@ void getThemeColors(uint16_t& bg, uint16_t& fg, uint16_t& sub) {
 void drawClockScreen() {
   uint16_t bg, fg, sub;
   getThemeColors(bg, fg, sub);
-  tft.setBrightness(themeMode == "nocturno" ? 95 : 155);
+  tft.setBrightness(getTargetBrightness());
   tft.fillScreen(bg);
   tft.setTextDatum(MC_DATUM);
 
-  // Top date
+  // Top date + subtle offline Wi-Fi dot when disconnected
   tft.setTextColor(sub);
   tft.setTextSize(2);
-  tft.drawString(dateStr, 120, 28);
+  bool online = (WiFi.status() == WL_CONNECTED) && lastSyncOk;
+  if (online) {
+    tft.drawString(dateStr, 120, 28);
+  } else {
+    tft.drawString(dateStr, 88, 28);
+    tft.fillCircle(164, 28, 4, 0xFB20);
+    tft.setTextSize(1);
+    tft.setTextColor(0xFB20);
+    tft.drawString("Sin Wi-Fi", 198, 28);
+  }
 
   // Center big 12h time + AM/PM
   tft.setTextColor(fg);
@@ -541,24 +672,26 @@ void drawGestureScreen() {
 }
 
 void drawCarouselScreen() {
-  const char* titles[] = { "Resumen del dia", "Llamame", "Temporizador", "Linterna", "Emergencia SOS" };
-  const char* subs[]   = { "O di Hola NENNO", "Aviso a tu familia", "5, 15 o 30 min", "Luz suave nocturna", "Manten 2s para SOS" };
-  const char* btns[]   = { "Escuchar ahora", "Enviar aviso", "Abrir", "Encender", "MANTEN 2s SOS" };
+  String volCap = volumeLevel == "suave" ? "Suave" : (volumeLevel == "alto" ? "Alto" : "Medio");
+  const char* titles[] = { "Resumen del dia", "Llamame", "Temporizador", "Linterna", "Volumen", "Emergencia SOS" };
+  const char* subs[]   = { "O di Hola NENNO", "Aviso a tu familia", "5, 15 o 30 min", "Luz suave nocturna", "Nivel del altavoz", "Manten 2s para SOS" };
+  String btns[]        = { "Escuchar ahora", "Enviar aviso", "Abrir", "Encender", "Nivel: " + volCap, "MANTEN 2s SOS" };
 
   uint16_t bg, fg, sub;
   getThemeColors(bg, fg, sub);
-  if (carouselIdx == 4) {
+  if (carouselIdx == 5) {
     bg = C_ALERT_RED;
     fg = C_WHITE;
     sub = 0xFD96;
   }
+  tft.setBrightness(getTargetBrightness());
   tft.fillScreen(bg);
   tft.setTextDatum(MC_DATUM);
 
-  // Dots & Close button
-  for (int i = 0; i < 5; i++) {
-    int dx = 32 + i * 16;
-    if (i == carouselIdx) tft.fillRoundRect(dx - 5, 22, 14, 6, 3, fg);
+  // Dots & Close button (6 slides)
+  for (int i = 0; i < 6; i++) {
+    int dx = 28 + i * 14;
+    if (i == carouselIdx) tft.fillRoundRect(dx - 5, 22, 12, 6, 3, fg);
     else tft.fillCircle(dx, 25, 3, sub);
   }
   tft.fillCircle(208, 25, 13, sub);
@@ -582,8 +715,8 @@ void drawCarouselScreen() {
   tft.drawString(subs[carouselIdx], 120, 150);
 
   // Bottom primary button
-  uint16_t btnFill = (carouselIdx == 4) ? 0xB91C : fg;
-  uint16_t btnTxt  = (carouselIdx == 4) ? C_WHITE : bg;
+  uint16_t btnFill = (carouselIdx == 5) ? 0xB91C : fg;
+  uint16_t btnTxt  = (carouselIdx == 5) ? C_WHITE : bg;
   tft.fillRoundRect(32, 206, 176, 46, 23, btnFill);
   tft.setTextColor(btnTxt);
   tft.setTextSize(2);
@@ -627,12 +760,15 @@ void drawTimerScreen() {
 }
 
 void drawMedAlarmScreen() {
-  tft.setBrightness(210);
+  tft.setBrightness(215);
   tft.fillScreen(C_ALERT_RED);
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(0xFCA5);
   tft.setTextSize(2);
-  tft.drawString(String(dueIdx + 1) + " de " + String(dueCount) + " · " + dueMeds[dueIdx].hora, 120, 32);
+  String topLabel = medEscalated5m
+    ? "2.o aviso · Toca Ya la tome"
+    : (String(dueIdx + 1) + " de " + String(dueCount) + " · " + dueMeds[dueIdx].hora);
+  tft.drawString(topLabel, 120, 32);
 
   tft.setTextColor(C_WHITE);
   tft.setTextSize(3);
@@ -719,13 +855,19 @@ void handleTap(int x, int y) {
 
   if (activeScreen == SCR_MED_ALARM) {
     if (y >= 190) {
+      markSlotConfirmedOffline(dueMeds[dueIdx].hora);
       postSimpleEvent("/api/device/{code}/confirm",
                       "{\"time\":\"" + dueMeds[dueIdx].hora + "\",\"tz\":\"" + tzName + "\"}");
       dueIdx++;
       if (dueIdx >= dueCount) {
         dueCount = 0;
+        medEscalated5m = false;
         activeScreen = SCR_CLOCK;
+        evaluateOfflineMedsCache();
         syncWithCloud();
+      } else {
+        medAlarmStartMs = millis();
+        medEscalated5m = false;
       }
       playSoftAlertChime();
       needsRedraw = true;
@@ -772,12 +914,12 @@ void handleTap(int x, int y) {
       return;
     }
     if (x < 55 && y > 70 && y < 195) {
-      carouselIdx = (carouselIdx + 4) % 5;
+      carouselIdx = (carouselIdx + 5) % 6;
       needsRedraw = true;
       return;
     }
     if (x > 185 && y > 70 && y < 195) {
-      carouselIdx = (carouselIdx + 1) % 5;
+      carouselIdx = (carouselIdx + 1) % 6;
       needsRedraw = true;
       return;
     }
@@ -797,6 +939,12 @@ void handleTap(int x, int y) {
       } else if (carouselIdx == 3) {
         activeScreen = SCR_FLASHLIGHT;
         needsRedraw = true;
+      } else if (carouselIdx == 4) {
+        volumeLevel = (volumeLevel == "suave") ? "medio" : (volumeLevel == "medio" ? "alto" : "suave");
+        prefs.putString("volume", volumeLevel);
+        playSoftAlertChime();
+        postSimpleEvent("/api/device/{code}/volume", "{\"volume\":\"" + volumeLevel + "\"}");
+        needsRedraw = true;
       }
     }
   }
@@ -809,12 +957,16 @@ void processTouch() {
   if (pressed && !touchDown) {
     touchDown = true;
     touchDownMs = millis();
+    lastUserInteractionMs = touchDownMs;
     touchStartX = x;
     lastTouchX = x;
     lastTouchY = y;
-    if (activeScreen == SCR_MENU && carouselIdx == 4 && y >= 195) {
+    if (activeScreen == SCR_MENU && carouselIdx == 5 && y >= 195) {
       sosHolding = true;
       sosTouchStartMs = millis();
+    }
+    if (activeScreen == SCR_CLOCK && nightDim) {
+      tft.setBrightness(getTargetBrightness());
     }
   } else if (pressed && touchDown) {
     lastTouchX = x;
@@ -832,7 +984,7 @@ void processTouch() {
     sosHolding = false;
     int dx = lastTouchX - touchStartX;
     if (activeScreen == SCR_MENU && abs(dx) > 48) {
-      carouselIdx = (dx < 0) ? (carouselIdx + 1) % 5 : (carouselIdx + 4) % 5;
+      carouselIdx = (dx < 0) ? (carouselIdx + 1) % 6 : (carouselIdx + 5) % 6;
       needsRedraw = true;
     } else if (millis() - touchDownMs < 800) {
       handleTap(lastTouchX, lastTouchY);
@@ -894,25 +1046,29 @@ void setup() {
   String ssid = prefs.getString("ssid", "");
   String pass = prefs.getString("pass", "");
   familyCode  = prefs.getString("code", "");
+  loadOfflineCacheFromPrefs();
 
-  if (ssid.isEmpty() || familyCode.isEmpty()) {
+  if (ssid.isEmpty() || familyCode.isEmpty() || digitalRead(BTN_BOOT) == LOW) {
     startSetupPortal();
     return;
   }
 
   WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
   WiFi.begin(ssid.c_str(), pass.c_str());
   unsigned long t0 = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 12000) {
     delay(250);
   }
-  if (WiFi.status() != WL_CONNECTED) {
-    startSetupPortal();
-    return;
+  if (WiFi.status() == WL_CONNECTED) {
+    syncWithCloud();
+  } else {
+    wifiOnline = false;
+    lastSyncOk = false;
+    evaluateOfflineMedsCache();
   }
-
-  syncWithCloud();
   lastSyncMs = millis();
+  lastMinuteTickMs = millis();
   lastGestureMs = millis();
   renderActiveScreen();
 }
@@ -928,6 +1084,30 @@ void loop() {
 
   processSideButton();
   processTouch();
+
+  // Offline-safe clock tick (keeps 12h time & local medication schedule running even without Wi-Fi)
+  if (millis() - lastMinuteTickMs >= 60000UL) {
+    lastMinuteTickMs += 60000UL;
+    localMinutes = (localMinutes + 1) % 1440;
+    formatMinutesToClock(localMinutes);
+    evaluateOfflineMedsCache();
+    if (activeScreen == SCR_CLOCK) needsRedraw = true;
+  }
+
+  // Progressive 5-minute escalation on the watch before the 15-minute caregiver push alert
+  if (activeScreen == SCR_MED_ALARM && !medEscalated5m && (millis() - medAlarmStartMs >= 300000UL)) {
+    medEscalated5m = true;
+    playSoftAlertChime();
+    delay(120);
+    speakWithOracle("Segundo aviso, recuerda " + dueMeds[dueIdx].nombre + ", " + dueMeds[dueIdx].cantText);
+    needsRedraw = true;
+  }
+
+  // Auto re-dim screen brightness after temporary night wake expires
+  if (activeScreen == SCR_CLOCK && nightDim && lastUserInteractionMs > 0 && (millis() - lastUserInteractionMs >= 20000UL)) {
+    lastUserInteractionMs = 0;
+    tft.setBrightness(getTargetBrightness());
+  }
 
   // Timer countdown tick
   if (timerRunning && (millis() - lastTimerTickMs >= 1000)) {
@@ -963,8 +1143,10 @@ void loop() {
     needsRedraw = true;
   }
 
-  // Sync with Oracle backend every 15 seconds
-  if (millis() - lastSyncMs >= SYNC_INTERVAL_MS) {
+  // Sync with Oracle backend every 15 seconds (and immediately on Wi-Fi recovery)
+  bool nowConnected = (WiFi.status() == WL_CONNECTED);
+  if ((!wifiOnline && nowConnected) || (millis() - lastSyncMs >= SYNC_INTERVAL_MS)) {
+    wifiOnline = nowConnected;
     lastSyncMs = millis();
     syncWithCloud();
   }
