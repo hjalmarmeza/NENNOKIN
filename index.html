@@ -17,7 +17,7 @@
         rel="stylesheet">
 
     <script src="js/sw-register.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261230e">
+    <link rel="stylesheet" href="css/style.css?v=20261230f">
 </head>
 
 <body>
@@ -57,6 +57,23 @@
 
         <!-- TAB 1: INICIO / ECOSISTEMA (Vista Principal) -->
         <main class="tab-content active" id="tabContentDispositivo">
+            <!-- Asistente anti-olvido para iPhone Safari (solo visible si no se ha añadido a pantalla de inicio) -->
+            <section class="ios-install-card" id="iosInstallBanner" style="display: none;">
+                <div class="ios-install-head">
+                    <div class="ios-install-badge">PASO IMPORTANTE EN IPHONE</div>
+                    <button class="ios-install-close" id="iosInstallCloseBtn" type="button" aria-label="Ocultar aviso">✕</button>
+                </div>
+                <div class="ios-install-body">
+                    <div class="ios-share-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                    </div>
+                    <div>
+                        <div class="ios-install-title" id="iosInstallTitle">Añade NENNO KIN a tu Pantalla de Inicio</div>
+                        <p class="ios-install-desc" id="iosInstallDesc">Para recibir avisos de SOS, llamadas y alarmas con el móvil bloqueado: toca <strong>Compartir</strong> abajo en Safari y elige <strong>«Añadir a pantalla de inicio»</strong>. Luego abre el icono nuevo.</p>
+                    </div>
+                </div>
+            </section>
+
             <!-- Simulador interactivo de la pantalla Waveshare 1.83" -->
             <section class="device-showcase">
                 <div class="device-bezel theme-dia" id="deviceScreen" title="Toca la pantalla para interactuar">
@@ -382,6 +399,10 @@
 
                     <div class="sync-row">
                         <label class="form-label" style="margin-bottom: 0.35rem;">Avisos con pantalla bloqueada (iPhone)</label>
+                        <div class="ios-settings-guide" id="iosSettingsGuide" style="display: none;">
+                            <div class="ios-settings-guide-title">Primero añade la app a tu Pantalla de Inicio</div>
+                            <p id="iosSettingsGuideText">En iPhone las notificaciones solo funcionan si abres NENNO KIN desde el icono guardado en tu pantalla (toca <strong>Compartir</strong> abajo en Safari → <strong>«Añadir a pantalla de inicio»</strong>).</p>
+                        </div>
                         <button class="btn btn-primary btn-full btn-icon-row" id="enablePushBtn" type="button">
                             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                             <span>Activar avisos en este celular</span>
@@ -593,7 +614,7 @@
 
     <audio id="audio" preload="auto" loop></audio>
 
-    <script src="js/app.js?v=20261230e"></script>
+    <script src="js/app.js?v=20261230f"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

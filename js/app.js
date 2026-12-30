@@ -1004,6 +1004,36 @@ async function syncConsentToCloud(consent) {
     } catch { }
 }
 
+function initIosInstallAssistant() {
+    const ua = navigator.userAgent || '';
+    const isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const forceGuide = new URLSearchParams(window.location.search).get('ios_guide') === '1';
+    if (!forceGuide && (!isIos || isStandalone)) return;
+
+    const isInApp = /(whatsapp|fban|fbav|instagram|line|wv)/i.test(ua);
+    const banner = $('iosInstallBanner');
+    const closeBtn = $('iosInstallCloseBtn');
+    const guide = $('iosSettingsGuide');
+
+    if (isInApp) {
+        if ($('iosInstallTitle')) $('iosInstallTitle').textContent = 'Abre primero este enlace en Safari';
+        if ($('iosInstallDesc')) $('iosInstallDesc').innerHTML = 'Estás viendo NENNO KIN dentro de otra app. Toca el <strong>icono de brújula (Safari)</strong> abajo a la derecha y luego elige <strong>Compartir → Añadir a pantalla de inicio</strong> para recibir avisos.';
+        if ($('iosSettingsGuideText')) $('iosSettingsGuideText').innerHTML = 'Abre primero este enlace en <strong>Safari</strong> (toca la brújula abajo a la derecha) y luego pulsa <strong>Compartir → Añadir a pantalla de inicio</strong>.';
+    }
+
+    if (banner && !sessionStorage.getItem('nkIosBannerDismissed')) {
+        banner.style.display = 'block';
+    }
+    if (closeBtn && banner) {
+        closeBtn.onclick = () => {
+            banner.style.display = 'none';
+            try { sessionStorage.setItem('nkIosBannerDismissed', '1'); } catch { }
+        };
+    }
+    if (guide) guide.style.display = 'block';
+}
+
 function initConsentModal() {
     const modal = $('consentModal');
     const checkbox = $('consentCheckbox');
@@ -2303,6 +2333,7 @@ function speakFamilyMessage(msgText) {
         } catch { }
     }
 
+    initIosInstallAssistant();
     initConsentModal();
     initializeAlarmSystem();
     updateClockAndGreeting();

@@ -2506,3 +2506,96 @@ body.sim-mode .device-hardware-hint.sim-only {
     from { opacity: 0; transform: translate(-50%, 10px); }
     to { opacity: 1; transform: translate(-50%, 0); }
 }
+
+.ios-install-card {
+    background: #112A24;
+    color: #FAF9F6;
+    border: 1.5px solid #DFC69B;
+    border-radius: 16px;
+    padding: 0.85rem 0.95rem;
+    margin-bottom: 0.9rem;
+    box-shadow: 0 8px 20px rgba(17, 42, 36, 0.16);
+}
+
+.ios-install-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+}
+
+.ios-install-badge {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #DFC69B;
+}
+
+.ios-install-close {
+    appearance: none;
+    border: none;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FAF9F6;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ios-install-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.ios-share-icon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: rgba(223, 198, 155, 0.16);
+    border: 1px solid rgba(223, 198, 155, 0.45);
+    color: #DFC69B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ios-install-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    margin-bottom: 0.2rem;
+}
+
+.ios-install-desc {
+    font-size: 0.78rem;
+    line-height: 1.42;
+    color: #E2E8F0;
+    margin: 0;
+}
+
+.ios-settings-guide {
+    background: #FFFBEB;
+    border: 1px solid #DFC69B;
+    border-left: 4px solid #8A6F43;
+    border-radius: 10px;
+    padding: 0.65rem 0.75rem;
+    margin-bottom: 0.6rem;
+}
+
+.ios-settings-guide-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #112A24;
+    margin-bottom: 0.2rem;
+}
+
+.ios-settings-guide p {
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: #3F3F46;
+    margin: 0;
+}
