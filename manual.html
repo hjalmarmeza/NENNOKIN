@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NENNO KIN — Manual de Usuario Oficial</title>
+<meta name="theme-color" content="#112A24">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+    background: #FAF9F6;
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    color: #171717;
+    line-height: 1.55;
+    padding-bottom: 48px;
+}
+.topbar {
+    background: #112A24;
+    color: #FAF9F6;
+    border-bottom: 3px solid #DFC69B;
+    padding: 18px 16px;
+}
+.topbar-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.brand-wrap { display: flex; align-items: center; gap: 12px; }
+.brand-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.9px; }
+.brand-title span { font-family: 'Cormorant Garamond', Georgia, serif; color: #DFC69B; font-size: 1.32rem; }
+.brand-sub { font-size: 0.78rem; color: #CBD5E1; }
+.badge-official {
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.7px;
+    color: #DFC69B; border: 1px solid rgba(223,198,155,0.45);
+    padding: 5px 11px; border-radius: 999px; text-transform: uppercase;
+}
+.container { max-width: 760px; margin: 0 auto; padding: 18px 16px 0; }
+.nav-pills {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 14px;
+    -webkit-overflow-scrolling: touch;
+}
+.nav-pill {
+    flex-shrink: 0; text-decoration: none; font-size: 0.78rem; font-weight: 700;
+    color: #112A24; background: #FFFFFF; border: 1px solid #E5E0D5;
+    padding: 7px 12px; border-radius: 999px;
+}
+.card {
+    background: #FFFFFF; border: 1px solid #E5E0D5; border-radius: 16px;
+    padding: 20px 18px; margin-bottom: 16px;
+    box-shadow: 0 2px 10px rgba(17,42,36,0.04);
+}
+.step-tag {
+    font-size: 0.72rem; font-weight: 800; color: #8A6F43;
+    letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 4px;
+}
+h2 { font-size: 1.22rem; font-weight: 800; color: #112A24; margin-bottom: 12px; }
+.diagram-box {
+    background: #FAF9F6; border: 1px solid #E5E0D5; border-radius: 12px;
+    padding: 12px; margin-bottom: 14px;
+}
+.diagram-box svg { width: 100%; height: auto; display: block; }
+.diagram-caption {
+    font-size: 0.72rem; font-weight: 800; color: #112A24;
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;
+}
+h3 { font-size: 0.96rem; font-weight: 800; color: #112A24; margin: 10px 0 6px; }
+p, li { font-size: 0.9rem; color: #3F3F46; }
+ul, ol { padding-left: 20px; }
+li { margin-bottom: 6px; }
+.note-box {
+    background: #FAF9F6; border-left: 4px solid #8A6F43;
+    padding: 11px 13px; border-radius: 8px; font-size: 0.86rem; color: #27272A; margin-top: 10px;
+}
+.footer {
+    text-align: center; font-size: 0.8rem; color: #64748B; margin-top: 22px; padding: 12px;
+}
+@media print {
+    body { background: #FFFFFF; }
+    .nav-pills { display: none; }
+    .card { break-inside: avoid; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-wrap">
+      <svg width="36" height="36" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="4" y="4" width="112" height="112" rx="28" fill="#112A24"/>
+  <path d="M28 73C28 53.67 42.33 38 60 38C77.67 38 92 53.67 92 73" stroke="#F7F4EC" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="60" cy="67" r="9.5" fill="#DFC69B"/>
+  <rect x="34" y="83" width="52" height="7" rx="3.5" fill="#DFC69B" fill-opacity="0.9"/>
+</svg>
+      <div>
+        <div class="brand-title">NENNO <span>KIN</span></div>
+        <div class="brand-sub">Manual de Usuario Oficial · Reloj 1,83" y App móvil</div>
+      </div>
+    </div>
+    <span class="badge-official">Guía Paso a Paso</span>
+  </div>
+</header>
+
+<main class="container">
+  <nav class="nav-pills" aria-label="Secciones del manual">
+    <a class="nav-pill" href="#sec-1">1. El dispositivo</a>
+    <a class="nav-pill" href="#sec-2">2. Conectar Wi-Fi</a>
+    <a class="nav-pill" href="#sec-3">3. Instalar App</a>
+    <a class="nav-pill" href="#sec-4">4. Ajustes</a>
+    <a class="nav-pill" href="#sec-5">5. Pantallas reloj</a>
+    <a class="nav-pill" href="#sec-6">6. Menú y voz</a>
+    <a class="nav-pill" href="#sec-7">7. App móvil</a>
+    <a class="nav-pill" href="#sec-8">8. Dudas</a>
+  </nav>
+
+  <section class="card" id="sec-1">
+    <div class="step-tag">Introducción</div>
+    <h2>1. Qué hay en la caja y partes del reloj</h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">Vista frontal y lateral del dispositivo NENNO KIN (1,83")</div>
+      <svg viewBox="0 0 276 112" width="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Reloj frontal 1.83" real -->
+  <rect x="6" y="6" width="84" height="94" rx="18" fill="#1E293B" stroke="#112A24" stroke-width="1.8"/>
+  <rect x="11" y="11" width="74" height="84" rx="14" fill="#FAF9F6"/>
+  <text x="48" y="23" text-anchor="middle" font-size="5.3" font-weight="700" fill="#64748B">MAR, 30 DIC</text>
+  <text x="43" y="49" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="22" font-weight="700" fill="#112A24">8:00</text>
+  <text x="64" y="49" font-size="5.4" font-weight="700" fill="#112A24">AM</text>
+  <!-- Icono clima + temperatura + ciudad -->
+  <circle cx="34" cy="59" r="3" fill="#DFC69B" stroke="#112A24" stroke-width="0.9"/>
+  <text x="53" y="61" text-anchor="middle" font-size="6.8" font-weight="700" fill="#112A24">18°C</text>
+  <text x="48" y="69" text-anchor="middle" font-size="4.6" font-weight="700" letter-spacing="0.4" fill="#64748B">MADRID</text>
+  <line x1="18" y1="76" x2="78" y2="76" stroke="#CBD5E1" stroke-width="0.8"/>
+  <text x="48" y="86" text-anchor="middle" font-size="4.9" font-weight="700" fill="#112A24">8:30 AM · LOSARTÁN</text>
+  <text x="48" y="109" text-anchor="middle" font-size="5.4" font-weight="800" fill="#112A24">PANTALLA TÁCTIL 1,83"</text>
+
+  <!-- Vista lateral con componentes reales -->
+  <rect x="114" y="12" width="26" height="82" rx="6" fill="#FFFFFF" stroke="#112A24" stroke-width="1.8"/>
+  <!-- Rejilla altavoz / microfonos -->
+  <circle cx="123" cy="21" r="1.2" fill="#112A24"/><circle cx="127" cy="21" r="1.2" fill="#112A24"/><circle cx="131" cy="21" r="1.2" fill="#112A24"/>
+  <rect x="120" y="29" width="14" height="8" rx="2" fill="#E2E8F0" stroke="#112A24" stroke-width="1"/>
+  <!-- Puerto USB-C -->
+  <rect x="123" y="45" width="8" height="19" rx="4" fill="#112A24"/>
+  <!-- Boton lateral -->
+  <rect x="120" y="72" width="14" height="11" rx="2.5" fill="#DFC69B" stroke="#112A24" stroke-width="1.2"/>
+  <text x="127" y="109" text-anchor="middle" font-size="5.4" font-weight="800" fill="#112A24">LATERAL</text>
+
+  <!-- Señalizaciones claras -->
+  <line x1="140" y1="21" x2="157" y2="21" stroke="#112A24" stroke-width="0.9"/>
+  <text x="160" y="20" font-size="5.8" font-weight="800" fill="#112A24">Micrófonos y Altavoz</text>
+  <text x="160" y="27" font-size="5" fill="#525252">Escucha «Hola NENNO» y lee en voz alta</text>
+
+  <line x1="140" y1="54" x2="157" y2="54" stroke="#112A24" stroke-width="0.9"/>
+  <text x="160" y="53" font-size="5.8" font-weight="800" fill="#112A24">Puerto USB-C (5V)</text>
+  <text x="160" y="60" font-size="5" fill="#525252">Siempre enchufado (sin batería interna)</text>
+
+  <line x1="140" y1="77" x2="157" y2="77" stroke="#112A24" stroke-width="0.9"/>
+  <text x="160" y="76" font-size="5.8" font-weight="800" fill="#112A24">Botón lateral físico</text>
+  <text x="160" y="83" font-size="5" fill="#525252">1 toque corto: Linterna nocturna</text>
+  <text x="160" y="90" font-size="5" fill="#525252">Mantener 3 seg: Alerta SOS al móvil</text>
+</svg>
+    </div>
+    <h3>Contenido de la caja</h3>
+    <ul>
+      <li><strong>1 Dispositivo NENNO KIN:</strong> compañero de mesa con pantalla táctil, altavoz y micrófonos. Funciona siempre enchufado (no requiere cargar baterías).</li>
+      <li><strong>Cable USB-C de alimentación:</strong> conéctalo a un adaptador USB estándar de 5V (como el de un móvil).</li>
+      <li><strong>3 Tarjetas oficiales:</strong> Tarjeta 1 (Bienvenida), <strong>Tarjeta 2 (Llave QR única — ¡no la pierdas!)</strong> y Tarjeta 3 (Guía rápida con este manual).</li>
+    </ul>
+    <h3>Dónde colocarlo</h3>
+    <p>Ponlo en la mesita de noche, mesa de la cocina o salón, cerca de un enchufe y con buena señal Wi-Fi. Si tienes 2 o 3 relojes en distintas habitaciones, todos usan el mismo código de tu Tarjeta 2 y comparten alarmas y mensajes.</p>
+  </section>
+
+  <section class="card" id="sec-2">
+    <div class="step-tag">Paso 1 de 3 · Conexión inicial</div>
+    <h2>2. Primer encendido y conexión al Wi-Fi</h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">Secuencia real al enchufar por primera vez</div>
+      <svg viewBox="0 0 250 96" width="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Paso 1: Pantalla del reloj al enchufar -->
+  <rect x="4" y="6" width="72" height="76" rx="15" fill="#FFFFFF" stroke="#112A24" stroke-width="1.7"/>
+  <path d="M33 20c4-3.5 10-3.5 14 0M36 24c2.5-2 5.5-2 8 0" stroke="#112A24" stroke-width="1.3" stroke-linecap="round"/>
+  <circle cx="40" cy="27.5" r="1.2" fill="#112A24"/>
+  <text x="40" y="38" text-anchor="middle" font-size="5.4" font-weight="800" fill="#112A24">CONECTA WI-FI</text>
+  <rect x="13" y="42" width="54" height="13" rx="3" fill="#FAF9F6" stroke="#112A24" stroke-width="1"/>
+  <text x="40" y="50.5" text-anchor="middle" font-size="5.5" font-weight="800" fill="#112A24">NENNO-Setup</text>
+  <text x="40" y="64" text-anchor="middle" font-size="4.6" fill="#525252">Únete desde tu móvil</text>
+  <text x="40" y="70" text-anchor="middle" font-size="4.6" fill="#525252">sin contraseña</text>
+  <text x="40" y="92" text-anchor="middle" font-size="5.2" font-weight="800" fill="#112A24">1. Enchufa el reloj</text>
+
+  <path d="M80 44h9m-2.5-2.5L90 44l-2.5 2.5" stroke="#8A6F43" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Paso 2: Portal en el móvil -->
+  <rect x="93" y="6" width="72" height="76" rx="10" fill="#FFFFFF" stroke="#112A24" stroke-width="1.7"/>
+  <text x="129" y="18" text-anchor="middle" font-size="5.3" font-weight="800" fill="#112A24">Wi-Fi de tu casa</text>
+  <rect x="102" y="23" width="54" height="11" rx="2.5" fill="#FAF9F6" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="106" y="30.5" font-size="4.8" font-weight="700" fill="#112A24">MiWiFi_Casa</text>
+  <rect x="102" y="38" width="54" height="11" rx="2.5" fill="#FAF9F6" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="106" y="45.5" font-size="4.8" fill="#525252">••••••••••</text>
+  <rect x="107" y="55" width="44" height="12" rx="6" fill="#112A24"/>
+  <text x="129" y="63" text-anchor="middle" font-size="4.9" font-weight="700" fill="#FFFFFF">Guardar Wi-Fi</text>
+  <text x="129" y="75" text-anchor="middle" font-size="4.3" fill="#64748B">Ventana automática en el móvil</text>
+  <text x="129" y="92" text-anchor="middle" font-size="5.2" font-weight="800" fill="#112A24">2. Elige tu red</text>
+
+  <path d="M169 44h9m-2.5-2.5L179 44l-2.5 2.5" stroke="#8A6F43" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Paso 3: Reloj ya conectado -->
+  <rect x="182" y="6" width="64" height="76" rx="14" fill="#FAF9F6" stroke="#112A24" stroke-width="1.7"/>
+  <text x="214" y="18" text-anchor="middle" font-size="4.7" font-weight="700" fill="#64748B">MAR, 30 DIC</text>
+  <text x="210" y="41" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="18" font-weight="700" fill="#112A24">8:00</text>
+  <text x="228" y="41" font-size="4.8" font-weight="700" fill="#112A24">AM</text>
+  <text x="214" y="54" text-anchor="middle" font-size="5.8" font-weight="700" fill="#112A24">18°C Madrid</text>
+  <line x1="191" y1="63" x2="237" y2="63" stroke="#CBD5E1" stroke-width="0.7"/>
+  <text x="214" y="72" text-anchor="middle" font-size="4.4" font-weight="700" fill="#112A24">Listo para usar</text>
+  <text x="214" y="92" text-anchor="middle" font-size="5.2" font-weight="800" fill="#112A24">3. ¡Conectado!</text>
+</svg>
+    </div>
+    <ol>
+      <li><strong>Enchufa el cable USB-C:</strong> la pantalla se encenderá y mostrará el aviso <strong>CONECTA WI-FI · NENNO-Setup</strong>.</li>
+      <li><strong>Abre el Wi-Fi de tu móvil:</strong> entra en <em>Ajustes → Wi-Fi</em> de tu teléfono y conéctate a la red llamada <strong>NENNO-Setup</strong> (no pide contraseña).</li>
+      <li><strong>Elige el Wi-Fi de casa:</strong> en segundos aparecerá una ventana automática en tu móvil. Elige el Wi-Fi de la casa donde vivirá el reloj, escribe su contraseña y pulsa <strong>Guardar Wi-Fi</strong>.</li>
+      <li><strong>Espera 10 segundos:</strong> el reloj se reiniciará solo y mostrará la fecha, la hora en formato 12h y la temperatura local.</li>
+    </ol>
+    <div class="note-box"><strong>¿No apareció la ventana al instante?</strong> Espera unos segundos tras conectarte a <em>NENNO-Setup</em> o toca el aviso <strong>«Iniciar sesión en la red»</strong> en la parte superior de tu teléfono (si es necesario, pausa un momento los datos móviles hasta guardar tu Wi-Fi).</div>
+  </section>
+
+  <section class="card" id="sec-3">
+    <div class="step-tag">Paso 2 de 3 · Instalar App</div>
+    <h2>3. Escanea tu Tarjeta 2 y añade el icono al móvil</h2>
+    <p style="margin-bottom:12px;">No hace falta descargar nada desde App Store ni Google Play. Con tu <strong>Tarjeta 2</strong> abres tu acceso privado y lo guardas como una aplicación normal en el teléfono.</p>
+    <div class="diagram-box">
+      <div class="diagram-caption">Cómo guardar NENNO KIN en tu pantalla de inicio</div>
+      <svg viewBox="0 0 250 86" width="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- iPhone Safari -->
+  <rect x="2" y="4" width="118" height="78" rx="6" fill="#FAF9F6" stroke="#112A24" stroke-width="1.4"/>
+  <text x="12" y="17" font-size="6.4" font-weight="800" fill="#112A24">En iPhone (usar Safari)</text>
+  <rect x="12" y="24" width="22" height="22" rx="4" fill="#FFFFFF" stroke="#112A24" stroke-width="1.2"/>
+  <path d="M23 39V28m0 0l-3.5 3.5M23 28l3.5 3.5" stroke="#112A24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="41" y="31" font-size="5.6" font-weight="700" fill="#112A24">1. Toca Compartir abajo</text>
+  <text x="41" y="41" font-size="5.4" fill="#3F3F46">2. Elige «Añadir a</text>
+  <text x="41" y="49" font-size="5.4" fill="#3F3F46">pantalla de inicio»</text>
+  <rect x="12" y="56" width="98" height="18" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="61" y="67" text-anchor="middle" font-size="5" font-weight="700" fill="#112A24">Abre siempre desde el icono nuevo</text>
+
+  <!-- Android Chrome -->
+  <rect x="130" y="4" width="118" height="78" rx="6" fill="#FAF9F6" stroke="#112A24" stroke-width="1.4"/>
+  <text x="140" y="17" font-size="6.4" font-weight="800" fill="#112A24">En Android (usar Chrome)</text>
+  <rect x="140" y="24" width="22" height="22" rx="4" fill="#FFFFFF" stroke="#112A24" stroke-width="1.2"/>
+  <circle cx="151" cy="30" r="1.4" fill="#112A24"/><circle cx="151" cy="35" r="1.4" fill="#112A24"/><circle cx="151" cy="40" r="1.4" fill="#112A24"/>
+  <text x="169" y="31" font-size="5.6" font-weight="700" fill="#112A24">1. Toca el menú ⋮ arriba</text>
+  <text x="169" y="41" font-size="5.4" fill="#3F3F46">2. Toca «Instalar app»</text>
+  <text x="169" y="49" font-size="5.4" fill="#3F3F46">o «Añadir a inicio»</text>
+  <rect x="140" y="56" width="98" height="18" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="189" y="67" text-anchor="middle" font-size="5" font-weight="700" fill="#112A24">Sin descargas de App Store / Play</text>
+</svg>
+    </div>
+    <ol>
+      <li>Apunta la cámara de tu móvil al <strong>código QR de la Tarjeta 2</strong> y toca el enlace que aparece.</li>
+      <li>Si el enlace se abrió dentro de otra app (como WhatsApp), ábrelo en <strong>Safari</strong> (iPhone) o <strong>Chrome</strong> (Android).</li>
+      <li>Sigue la ilustración superior según tu teléfono para crear el icono <strong>NENNO KIN</strong> en tu pantalla de inicio.</li>
+      <li><strong>Muy importante:</strong> cierra el navegador y abre siempre la app tocando el icono nuevo creado.</li>
+    </ol>
+    <div class="note-box"><strong>Límite de seguridad:</strong> se permiten máximo <strong>2 móviles vinculados</strong> por reloj (si vinculas un 3.º, reemplaza al más antiguo). El usuario mayor no necesita tener móvil propio cerca del reloj.</div>
+  </section>
+
+  <section class="card" id="sec-4">
+    <div class="step-tag">Paso 3 de 3 · Ajustes iniciales</div>
+    <h2>4. Prepara «Ajustes» antes de entregarlo</h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">Pantalla real de la pestaña Ajustes en el móvil</div>
+      <svg viewBox="0 0 250 100" width="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Panel fiel a la pestaña Ajustes de index.html -->
+  <rect x="6" y="4" width="238" height="92" rx="8" fill="#FFFFFF" stroke="#112A24" stroke-width="1.4"/>
+  <text x="16" y="16" font-size="6.4" font-weight="800" fill="#112A24">Ajustes y conexión</text>
+
+  <!-- Fila 1 izquierda: Persona del reloj -->
+  <text x="16" y="27" font-size="4.8" font-weight="700" fill="#64748B">PERSONA DEL RELOJ</text>
+  <rect x="16" y="30" width="76" height="14" rx="3" fill="#FAF9F6" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="21" y="39" font-size="5.2" font-weight="600" fill="#112A24">Ej: Mamá</text>
+  <rect x="96" y="30" width="28" height="14" rx="3" fill="#112A24"/>
+  <text x="110" y="39" text-anchor="middle" font-size="4.8" font-weight="700" fill="#FFFFFF">Guardar</text>
+
+  <!-- Fila 2 izquierda: Ciudad -->
+  <text x="16" y="55" font-size="4.8" font-weight="700" fill="#64748B">CIUDAD DEL DISPOSITIVO</text>
+  <rect x="16" y="58" width="76" height="14" rx="3" fill="#FAF9F6" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="21" y="67" font-size="5.2" fill="#112A24">Madrid, Valencia, Lima...</text>
+  <rect x="96" y="58" width="28" height="14" rx="3" fill="#FAF9F6" stroke="#112A24" stroke-width="0.9"/>
+  <text x="110" y="67" text-anchor="middle" font-size="4.8" font-weight="700" fill="#112A24">Buscar</text>
+  <rect x="16" y="75" width="108" height="13" rx="6.5" fill="#FAF9F6" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="70" y="83.5" text-anchor="middle" font-size="4.7" font-weight="700" fill="#112A24">Usar mi ubicación actual</text>
+
+  <!-- Columna derecha: Push + Hogar + Codigo -->
+  <line x1="132" y1="14" x2="132" y2="88" stroke="#E2E8F0" stroke-width="0.9"/>
+  <text x="140" y="27" font-size="4.8" font-weight="700" fill="#64748B">AVISOS CON PANTALLA BLOQUEADA</text>
+  <rect x="140" y="30" width="94" height="14" rx="7" fill="#112A24"/>
+  <text x="187" y="39" text-anchor="middle" font-size="5" font-weight="700" fill="#FFFFFF">Activar avisos en este celular</text>
+  <rect x="140" y="47" width="94" height="13" rx="6.5" fill="#FAF9F6" stroke="#112A24" stroke-width="0.9"/>
+  <text x="187" y="55.5" text-anchor="middle" font-size="4.8" font-weight="700" fill="#112A24">Enviar notificación de prueba</text>
+
+  <text x="140" y="70" font-size="4.8" font-weight="700" fill="#64748B">CUIDADO HOGAR · CÓDIGO FAMILIAR</text>
+  <rect x="140" y="74" width="60" height="14" rx="3" fill="#FAF9F6" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="170" y="83" text-anchor="middle" font-size="5.2" font-weight="700" fill="#112A24">nk-xxxx-xxxx</text>
+  <rect x="203" y="74" width="31" height="14" rx="3" fill="#FAF9F6" stroke="#112A24" stroke-width="0.9"/>
+  <text x="218.5" y="83" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">Sincronizar</text>
+</svg>
+    </div>
+    <ol>
+      <li><strong>Persona del reloj:</strong> escribe el nombre de quien lo usará (ej. <em>Mamá</em>, <em>Papá</em>) y pulsa <strong>Guardar</strong>. Así los avisos del móvil llevarán su nombre real.</li>
+      <li><strong>Ciudad del dispositivo:</strong> escribe su ciudad y pulsa <strong>Buscar</strong> (o toca <em>Usar mi ubicación actual</em>). Esto fija el clima y la zona horaria del reloj.</li>
+      <li><strong>Avisos con pantalla bloqueada:</strong> pulsa el botón <strong>«Activar avisos en este celular»</strong>, acepta el permiso cuando pregunte el teléfono y pulsa <strong>«Enviar notificación de prueba»</strong> para comprobar que suena.</li>
+      <li><strong>Cuidado del hogar y actividad matinal:</strong> el recordatorio hablado de hogar (<em>12:30 PM</em> cocina y <em>10:00 PM</em> noche) viene activado; puedes escuchar ejemplos ahí mismo. La alerta de inactividad matinal viene desactivada por defecto para evitar falsos sustos (opcional).</li>
+    </ol>
+  </section>
+
+  <section class="card" id="sec-5">
+    <div class="step-tag">Uso del reloj · Parte 1</div>
+    <h2>5. Qué muestra el reloj automáticamente</h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">Pantallas automáticas tal cual se ven en 1,83"</div>
+      <svg viewBox="0 0 250 100" width="100%" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="70" height="80" rx="15" fill="#FFFFFF" stroke="#112A24" stroke-width="1.8"/><rect x="7.5" y="7.5" width="63" height="73" rx="12" fill="#FAF9F6" stroke="#112A24" stroke-opacity="0.2" stroke-width="0.8"/><text x="39.0" y="17" text-anchor="middle" font-size="4.8" font-weight="700" letter-spacing="0.4" fill="#64748B">MAR, 30 DIC</text><line x1="14" y1="70" x2="64" y2="70" stroke="#64748B" stroke-opacity="0.35" stroke-width="0.6"/><text x="39.0" y="77" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">8:30 AM · LOSARTÁN</text><text x="35" y="39" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="19" font-weight="700" fill="#112A24">8:00</text><text x="53" y="39" font-size="4.8" font-weight="700" fill="#112A24">AM</text><circle cx="29" cy="49" r="2.6" fill="#DFC69B" stroke="#112A24" stroke-width="0.8"/><text x="45" y="51" text-anchor="middle" font-size="6" font-weight="700" fill="#112A24">18°C</text><text x="39" y="59" text-anchor="middle" font-size="4.2" font-weight="700" fill="#64748B">MADRID</text><text x="39" y="95" text-anchor="middle" font-size="5.1" font-weight="800" fill="#112A24">1. Reloj principal</text><rect x="89" y="4" width="70" height="80" rx="15" fill="#FFFFFF" stroke="#112A24" stroke-width="1.8"/><rect x="92.5" y="7.5" width="63" height="73" rx="12" fill="#FFFFFF" stroke="#112A24" stroke-opacity="0.2" stroke-width="0.8"/><text x="124.0" y="17" text-anchor="middle" font-size="4.8" font-weight="700" letter-spacing="0.4" fill="#64748B">MAR, 30 DIC</text><line x1="99" y1="70" x2="149" y2="70" stroke="#64748B" stroke-opacity="0.35" stroke-width="0.6"/><text x="124.0" y="77" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">8:30 AM · 2 alarmas</text><text x="98" y="25" font-size="4.6" font-weight="700" fill="#112A24">1 de 1</text><text x="150" y="25" text-anchor="end" font-size="4.6" font-weight="700" fill="#112A24">8:30 AM</text><text x="124" y="42" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="10.5" font-weight="700" fill="#112A24">LOSARTÁN</text><rect x="106" y="46" width="36" height="8" rx="4" fill="#E2E8F0"/><text x="124" y="52" text-anchor="middle" font-size="4.5" font-weight="700" fill="#112A24">1 pastilla</text><rect x="97" y="57" width="54" height="11" rx="5.5" fill="#112A24"/><text x="124" y="64" text-anchor="middle" font-size="4.8" font-weight="700" fill="#FFFFFF">✓ Ya la tomé</text><text x="124" y="95" text-anchor="middle" font-size="5.1" font-weight="800" fill="#112A24">2. Aviso de alarma</text><rect x="175" y="4" width="70" height="80" rx="15" fill="#FFFFFF" stroke="#112A24" stroke-width="1.8"/><rect x="178.5" y="7.5" width="63" height="73" rx="12" fill="#FFFFFF" stroke="#112A24" stroke-opacity="0.2" stroke-width="0.8"/><text x="210.0" y="17" text-anchor="middle" font-size="4.8" font-weight="700" letter-spacing="0.4" fill="#64748B">MAR, 30 DIC</text><line x1="185" y1="70" x2="235" y2="70" stroke="#64748B" stroke-opacity="0.35" stroke-width="0.6"/><text x="210.0" y="77" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">8:30 AM · LOSARTÁN</text><rect x="197" y="20" width="26" height="8" rx="3" fill="#FAF9F6" stroke="#112A24" stroke-width="0.7"/><text x="210" y="25.5" text-anchor="middle" font-size="4.1" font-weight="800" fill="#112A24">MENSAJE</text><text x="210" y="39" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="8.2" font-weight="700" fill="#112A24">«Te quiero</text><text x="210" y="48" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="8.2" font-weight="700" fill="#112A24">mucho mamá»</text><rect x="181" y="56" width="28" height="11" rx="5.5" fill="#FAF9F6" stroke="#112A24" stroke-width="0.9"/><text x="195" y="63" text-anchor="middle" font-size="4.3" font-weight="700" fill="#112A24">Escuchar</text><rect x="211" y="56" width="28" height="11" rx="5.5" fill="#112A24"/><text x="225" y="63" text-anchor="middle" font-size="4.3" font-weight="700" fill="#FFFFFF">✓ Leído</text><text x="210" y="95" text-anchor="middle" font-size="5.1" font-weight="800" fill="#112A24">3. Mensaje familiar</text></svg>
+    </div>
+    <h3>1. Pantalla principal de reposo</h3>
+    <p>Muestra arriba la fecha, en el centro la hora grande (12h AM/PM), debajo la temperatura y ciudad, y abajo la <strong>próxima alarma</strong>. Cada 30 minutos el logotipo hace un gesto amigable breve para acompañar.</p>
+    <h3>2. Cuando suena una alarma (toma o aviso)</h3>
+    <p>La pantalla cambia a alerta visual y voz natural diciendo el nombre del aviso y cantidad (ej. <em>«1 pastilla»</em>). Quien usa el reloj toca <strong>✓ Ya la tomé</strong> (o dice <em>«Ya la tomé»</em>). Si hay 2 medicinas a la misma hora, pasa a la <em>2 de 2</em>. Si pasan 15 min sin confirmar, tu móvil recibe un aviso.</p>
+    <h3>3. Cuando envías un mensaje familiar</h3>
+    <p>Suena un aviso y la pantalla parpadea suavemente mostrando el texto hasta que toquen <strong>✓ Leído</strong> (al tocarlo en un reloj de la casa, se marca leído en todos). También pueden pulsar <strong>Escuchar</strong> para oírlo.</p>
+  </section>
+
+  <section class="card" id="sec-6">
+    <div class="step-tag">Uso del reloj · Parte 2</div>
+    <h2>6. Tocar la pantalla y comandos de voz</h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">Carrusel táctil y temporizador reales dentro del reloj</div>
+      <svg viewBox="0 0 250 100" width="100%" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="58" height="80" rx="15" fill="#FFFFFF" stroke="#112A24" stroke-width="1.8"/><rect x="5.5" y="7.5" width="51" height="73" rx="12" fill="#FAF9F6" stroke="#112A24" stroke-opacity="0.2" stroke-width="0.8"/><text x="31.0" y="17" text-anchor="middle" font-size="4.8" font-weight="700" letter-spacing="0.4" fill="#64748B">MAR, 30 DIC</text><line x1="12" y1="70" x2="50" y2="70" stroke="#64748B" stroke-opacity="0.35" stroke-width="0.6"/><text x="31.0" y="77" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">8:30 AM · LOSARTÁN</text><rect x="10" y="18" width="9" height="3.2" rx="1.6" fill="#112A24"/><circle cx="22" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="26" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="30" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="34" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="52" cy="19.6" r="3.4" fill="#E2E8F0"/><text x="52" y="21.1" text-anchor="middle" font-size="4" font-weight="800" fill="#112A24">✕</text><circle cx="9" cy="33" r="3.1" fill="#E2E8F0"/><text x="9" y="34.4" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">‹</text><circle cx="53" cy="33" r="3.1" fill="#E2E8F0"/><text x="53" y="34.4" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">›</text><circle cx="31" cy="32" r="3.8" fill="#DFC69B" stroke="#112A24" stroke-width="1"/><text x="31" y="45" text-anchor="middle" font-size="4.4" font-weight="800" fill="#112A24">Resumen del día</text><text x="31" y="51" text-anchor="middle" font-size="3.8" fill="#525252">O di «Hola NENNO»</text><rect x="10" y="55.5" width="42" height="10" rx="5" fill="#112A24"/><text x="31" y="62.1" text-anchor="middle" font-size="4.2" font-weight="700" fill="#FFFFFF">Escuchar ahora</text><text x="31" y="95" text-anchor="middle" font-size="4.8" font-weight="800" fill="#112A24">1. Resumen</text><rect x="64" y="4" width="58" height="80" rx="15" fill="#FFFFFF" stroke="#112A24" stroke-width="1.8"/><rect x="67.5" y="7.5" width="51" height="73" rx="12" fill="#FAF9F6" stroke="#112A24" stroke-opacity="0.2" stroke-width="0.8"/><text x="93.0" y="17" text-anchor="middle" font-size="4.8" font-weight="700" letter-spacing="0.4" fill="#64748B">MAR, 30 DIC</text><line x1="74" y1="70" x2="112" y2="70" stroke="#64748B" stroke-opacity="0.35" stroke-width="0.6"/><text x="93.0" y="77" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">8:30 AM · LOSARTÁN</text><circle cx="74" cy="19.6" r="1.3" fill="#CBD5E1"/><rect x="78" y="18" width="9" height="3.2" rx="1.6" fill="#112A24"/><circle cx="90" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="94" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="98" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="114" cy="19.6" r="3.4" fill="#E2E8F0"/><text x="114" y="21.1" text-anchor="middle" font-size="4" font-weight="800" fill="#112A24">✕</text><circle cx="71" cy="33" r="3.1" fill="#E2E8F0"/><text x="71" y="34.4" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">‹</text><circle cx="115" cy="33" r="3.1" fill="#E2E8F0"/><text x="115" y="34.4" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">›</text><path d="M89.2 26.5h2.6l1 2.4-1.3 1c.7 1.3 1.7 2.3 3 3l1-1.3 2.4 1v2.6c0 .5-.5 1-1 1-4.8 0-8.7-3.9-8.7-8.7 0-.5.5-1 1-1z" stroke="#112A24" stroke-width="1.15" fill="#FAF9F6"/><text x="93" y="45" text-anchor="middle" font-size="5" font-weight="800" fill="#112A24">Llámame</text><text x="93" y="51" text-anchor="middle" font-size="3.8" fill="#525252">Aviso a tu familia</text><rect x="72" y="55.5" width="42" height="10" rx="5" fill="#112A24"/><text x="93" y="62.1" text-anchor="middle" font-size="4.3" font-weight="700" fill="#FFFFFF">Enviar aviso</text><text x="93" y="95" text-anchor="middle" font-size="4.8" font-weight="800" fill="#112A24">2. Llámame</text><rect x="126" y="4" width="58" height="80" rx="15" fill="#FFFFFF" stroke="#112A24" stroke-width="1.8"/><rect x="129.5" y="7.5" width="51" height="73" rx="12" fill="#FFFFFF" stroke="#112A24" stroke-opacity="0.2" stroke-width="0.8"/><text x="155.0" y="17" text-anchor="middle" font-size="4.8" font-weight="700" letter-spacing="0.4" fill="#64748B">MAR, 30 DIC</text><line x1="136" y1="70" x2="174" y2="70" stroke="#64748B" stroke-opacity="0.35" stroke-width="0.6"/><text x="155.0" y="77" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">8:30 AM · LOSARTÁN</text><text x="155" y="24" text-anchor="middle" font-size="4.6" font-weight="800" fill="#112A24">TEMPORIZADOR</text><rect x="133" y="29" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#112A24" stroke-width="0.9"/><text x="143" y="38" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">5 min</text><rect x="157" y="29" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#112A24" stroke-width="0.9"/><text x="167" y="38" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">15 min</text><rect x="133" y="46" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#112A24" stroke-width="0.9"/><text x="143" y="55" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">30 min</text><rect x="157" y="46" width="20" height="14" rx="4" fill="#E2E8F0" stroke="#64748B" stroke-width="0.7"/><text x="167" y="55" text-anchor="middle" font-size="4.6" font-weight="700" fill="#475569">Cerrar</text><text x="155" y="95" text-anchor="middle" font-size="4.8" font-weight="800" fill="#112A24">3. Temporizador</text><rect x="188" y="4" width="58" height="80" rx="15" fill="#FFFFFF" stroke="#112A24" stroke-width="1.8"/><rect x="191.5" y="7.5" width="51" height="73" rx="12" fill="#FAF9F6" stroke="#112A24" stroke-opacity="0.2" stroke-width="0.8"/><text x="217.0" y="17" text-anchor="middle" font-size="4.8" font-weight="700" letter-spacing="0.4" fill="#64748B">MAR, 30 DIC</text><line x1="198" y1="70" x2="236" y2="70" stroke="#64748B" stroke-opacity="0.35" stroke-width="0.6"/><text x="217.0" y="77" text-anchor="middle" font-size="4.6" font-weight="700" fill="#112A24">Linterna: barra 4</text><circle cx="198" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="202" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="206" cy="19.6" r="1.3" fill="#CBD5E1"/><circle cx="210" cy="19.6" r="1.3" fill="#CBD5E1"/><rect x="213.5" y="18" width="9" height="3.2" rx="1.6" fill="#112A24"/><circle cx="238" cy="19.6" r="3.6" fill="#E2E8F0"/><text x="238" y="21.1" text-anchor="middle" font-size="4.2" font-weight="800" fill="#112A24">✕</text><path d="M217 25l8 3v4.5c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V28l8-3z" stroke="#112A24" stroke-width="1.3" fill="#FAF9F6"/><line x1="217" y1="30" x2="217" y2="34" stroke="#112A24" stroke-width="1.4"/><circle cx="217" cy="36.5" r="0.8" fill="#112A24"/><text x="217" y="47" text-anchor="middle" font-size="4.8" font-weight="800" fill="#112A24">Emergencia SOS</text><text x="217" y="53" text-anchor="middle" font-size="3.7" fill="#525252">Mantén pulsado 2s</text><rect x="196" y="56" width="42" height="10" rx="5" fill="#112A24"/><text x="217" y="62.6" text-anchor="middle" font-size="4.1" font-weight="700" fill="#FFFFFF">Mantén 2s para SOS</text><text x="217" y="95" text-anchor="middle" font-size="4.8" font-weight="800" fill="#112A24">4. Linterna y SOS</text></svg>
+    </div>
+    <ul>
+      <li><strong>Abrir menú:</strong> toca una vez el centro del reloj. Arriba verás 5 puntos y una <strong>✕</strong> para salir; a los lados las flechas <strong>‹</strong> y <strong>›</strong> para cambiar de función.</li>
+      <li><strong>1 · Resumen del día:</strong> pulsa <em>Escuchar ahora</em> (o di <strong>«Hola NENNO»</strong>). Lee la hora, clima y consejo del tiempo, tomas pendientes, cumpleaños y el versículo del día.</li>
+      <li><strong>2 · Llámame:</strong> envía una notificación amable al móvil del familiar pidiendo que le llame.</li>
+      <li><strong>3 · Temporizador:</strong> al tocar <em>Abrir</em> salen 4 botones grandes: <strong>5 min</strong>, <strong>15 min</strong>, <strong>30 min</strong> y <strong>Cerrar</strong>.</li>
+      <li><strong>4 · Linterna y Emergencia SOS:</strong> la linterna ilumina la pantalla en blanco (también con 1 toque del botón lateral). Para <strong>SOS</strong>, mantén pulsado <strong>2 segundos</strong> la barra en pantalla (o 3s el botón lateral) para evitar errores.</li>
+    </ul>
+    <div class="note-box"><strong>Comandos por voz:</strong> <em>«Hola NENNO»</em> · <em>«Ya la tomé»</em> · <em>«Temporizador»</em> · <em>«Linterna»</em> · <em>«Llámame»</em>.</div>
+  </section>
+
+  <section class="card" id="sec-7">
+    <div class="step-tag">Uso de tu App</div>
+    <h2>7. Cómo usar las pestañas Inicio y Alarmas</h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">Pantallas reales de tu teléfono (Inicio y Alarmas)</div>
+      <svg viewBox="0 0 250 112" width="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Teléfono 1: Pestaña INICIO real (como captura actual) -->
+  <rect x="6" y="4" width="112" height="104" rx="10" fill="#FAF9F6" stroke="#112A24" stroke-width="1.5"/>
+  <text x="14" y="15" font-size="5.5" font-weight="800" fill="#112A24">NENNO KIN</text>
+  <rect x="92" y="9" width="20" height="7.5" rx="3.75" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.7"/>
+  <circle cx="96.5" cy="12.7" r="1.4" fill="#15803D"/>
+  <text x="104" y="14.3" text-anchor="middle" font-size="3.9" font-weight="700" fill="#112A24">Activo</text>
+
+  <!-- Tarjeta 1: Carátula y color -->
+  <rect x="13" y="20" width="98" height="20" rx="3.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+  <text x="18" y="27" font-size="4.1" font-weight="800" fill="#64748B">CARÁTULA Y COLOR</text>
+  <text x="18" y="34.5" font-size="4.3" font-weight="700" fill="#112A24">Día · Arena cálida ▾</text>
+  <circle cx="88" cy="33" r="2.2" fill="#112A24"/><circle cx="95" cy="33" r="2.2" fill="#60A5FA"/><circle cx="102" cy="33" r="2.2" fill="#FBBF24"/>
+
+  <!-- Tarjeta 2: Versículo del día -->
+  <rect x="13" y="43" width="98" height="13" rx="3.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+  <text x="18" y="51" font-size="4.5" font-weight="700" fill="#112A24">Versículo del día</text>
+  <text x="106" y="51" text-anchor="end" font-size="4.2" font-weight="700" fill="#8A6F43">Escuchar</text>
+
+  <!-- Tarjeta 3: Mensaje familiar -->
+  <rect x="13" y="59" width="98" height="19" rx="3.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+  <text x="18" y="66" font-size="4.1" font-weight="800" fill="#64748B">MENSAJE FAMILIAR AL RELOJ</text>
+  <rect x="18" y="68.5" width="64" height="7" rx="2" fill="#FAF9F6" stroke="#CBD5E1" stroke-width="0.6"/>
+  <text x="21" y="73.3" font-size="3.9" fill="#64748B">Ej: Buenos días Mamá</text>
+  <rect x="84" y="68.5" width="22" height="7" rx="2" fill="#112A24"/>
+  <text x="95" y="73.3" text-anchor="middle" font-size="3.9" font-weight="700" fill="#FFFFFF">Enviar</text>
+
+  <!-- Tarjeta 4: Cumpleaños y fechas -->
+  <rect x="13" y="81" width="98" height="14" rx="3.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+  <text x="18" y="89.5" font-size="4.4" font-weight="700" fill="#112A24">Cumpleaños y fechas</text>
+  <text x="106" y="89.5" text-anchor="end" font-size="4.2" font-weight="800" fill="#112A24">+ Añadir</text>
+  <rect x="13" y="98" width="98" height="8" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.7"/>
+  <text x="30" y="103.5" text-anchor="middle" font-size="4" font-weight="800" fill="#112A24">Inicio</text>
+  <text x="62" y="103.5" text-anchor="middle" font-size="4" fill="#64748B">Alarmas</text>
+  <text x="94" y="103.5" text-anchor="middle" font-size="4" fill="#64748B">Ajustes</text>
+
+  <!-- Teléfono 2: Pestaña ALARMAS y Nueva alarma reales -->
+  <rect x="132" y="4" width="112" height="104" rx="10" fill="#FAF9F6" stroke="#112A24" stroke-width="1.5"/>
+  <rect x="139" y="10" width="98" height="32" rx="5" fill="#112A24"/>
+  <text x="145" y="17.5" font-size="4" font-weight="700" fill="#DFC69B">PRÓXIMA ALARMA</text>
+  <text x="145" y="27.5" font-family="'Cormorant Garamond', Georgia, serif" font-size="9.5" font-weight="700" fill="#FFFFFF">7:30 AM</text>
+  <text x="188" y="26.8" font-size="4.4" font-weight="700" fill="#FFFFFF">LEVOTIROXINA</text>
+  <rect x="145" y="32" width="40" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.18"/>
+  <text x="165" y="37" text-anchor="middle" font-size="3.9" font-weight="700" fill="#FFFFFF">Historial</text>
+  <rect x="189" y="32" width="42" height="7" rx="3.5" fill="#DFC69B"/>
+  <text x="210" y="37" text-anchor="middle" font-size="3.9" font-weight="800" fill="#112A24">Probar aviso</text>
+
+  <text x="139" y="51" font-size="5" font-weight="800" fill="#112A24">Tus alarmas</text>
+  <text x="237" y="51" text-anchor="end" font-size="4.6" font-weight="800" fill="#8A6F43">+ Añadir</text>
+  <rect x="139" y="55" width="98" height="15" rx="3.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+  <text x="145" y="64" font-size="4.8" font-weight="700" fill="#112A24">7:30 AM · LEVOTIROXINA (1 pastilla)</text>
+
+  <!-- Recuadro de formulario Nueva alarma -->
+  <rect x="139" y="73" width="98" height="23" rx="3.5" fill="#FFFFFF" stroke="#112A24" stroke-dasharray="1.5 1.5" stroke-width="0.8"/>
+  <text x="144" y="81" font-size="4.4" font-weight="800" fill="#112A24">Al tocar «+ Añadir»:</text>
+  <text x="144" y="88" font-size="4.2" fill="#525252">Nombre · Para quién · Hora · Cantidad −/+</text>
+  <text x="144" y="93.5" font-size="4.2" fill="#525252">Foto de referencia + Guardar alarma</text>
+
+  <rect x="139" y="98" width="98" height="8" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.7"/>
+  <text x="156" y="103.5" text-anchor="middle" font-size="4" fill="#64748B">Inicio</text>
+  <text x="188" y="103.5" text-anchor="middle" font-size="4" font-weight="800" fill="#112A24">Alarmas</text>
+  <text x="220" y="103.5" text-anchor="middle" font-size="4" fill="#64748B">Ajustes</text>
+</svg>
+    </div>
+    <h3>En la pestaña «Inicio»</h3>
+    <ul>
+      <li><strong>Carátula y Color:</strong> elige el aspecto del reloj (<em>Día · Arena cálida</em> o <em>Nocturno · OLED azul</em>) y el color de los números.</li>
+      <li><strong>Versículo del día:</strong> muestra el mensaje diario de aliento con opción para escucharlo desde el móvil.</li>
+      <li><strong>Mensaje familiar (máx. 40 car.):</strong> escribe una frase corta y pulsa <em>Enviar</em> para que aparezca y suene en el reloj.</li>
+      <li><strong>Cumpleaños y fechas:</strong> registra fechas especiales para que NENNO las felicite en el resumen hablado de ese día.</li>
+    </ul>
+    <h3>En la pestaña «Alarmas»</h3>
+    <p>Arriba ves la próxima alarma, el botón <strong>Historial</strong> (para comprobar las tomas de días pasados) y <strong>Probar aviso</strong>. Pulsa <strong>+ Añadir</strong> para crear un recordatorio con nombre, persona, hora, cantidad y foto orientativa en tu móvil.</p>
+  </section>
+
+  <section class="card" id="sec-8">
+    <div class="step-tag">Alertas y soporte</div>
+    <h2>8. Notificaciones y preguntas frecuentes</h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">Así llegan los avisos a la pantalla de tu iPhone o Android</div>
+      <svg viewBox="0 0 250 76" width="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Notificación 1: Llámame -->
+  <rect x="2" y="4" width="118" height="32" rx="6" fill="#FAF9F6" stroke="#112A24" stroke-width="1.2"/>
+  <text x="11" y="15" font-size="5.4" font-weight="800" fill="#112A24">Llámame cuando puedas</text>
+  <text x="112" y="15" text-anchor="end" font-size="4.5" fill="#64748B">ahora</text>
+  <text x="11" y="23.5" font-size="4.8" fill="#3F3F46">Mamá pide que le llames</text>
+  <text x="11" y="30.5" font-size="4.8" fill="#3F3F46">cuando tengas un momento.</text>
+
+  <!-- Notificación 2: Sin confirmar 15 min -->
+  <rect x="130" y="4" width="118" height="32" rx="6" fill="#FAF9F6" stroke="#112A24" stroke-width="1.2"/>
+  <text x="139" y="15" font-size="5.4" font-weight="800" fill="#112A24">Toma pendiente (15 min)</text>
+  <text x="240" y="15" text-anchor="end" font-size="4.5" fill="#64748B">ahora</text>
+  <text x="139" y="23.5" font-size="4.8" fill="#3F3F46">Mamá aún no confirmó</text>
+  <text x="139" y="30.5" font-size="4.8" fill="#3F3F46">LOSARTÁN de las 8:30 AM.</text>
+
+  <!-- Notificación 3: SOS -->
+  <rect x="2" y="42" width="246" height="30" rx="6" fill="#FFFFFF" stroke="#112A24" stroke-width="1.6"/>
+  <rect x="10" y="49" width="28" height="16" rx="3" fill="#112A24"/>
+  <text x="24" y="59.5" text-anchor="middle" font-size="6.2" font-weight="800" fill="#DFC69B">SOS</text>
+  <text x="45" y="54" font-size="5.8" font-weight="800" fill="#112A24">ALERTA SOS · Mamá</text>
+  <text x="45" y="63" font-size="5.1" fill="#3F3F46">Se pulsó el botón de emergencia en el dispositivo. Por favor llama ahora.</text>
+</svg>
+    </div>
+    <h3>Preguntas habituales</h3>
+    <ul>
+      <li><strong>¿Quien usa el reloj necesita saber tecnología o tener móvil propio?</strong> No. Una vez conectado al Wi-Fi el primer día, funciona de forma automática; solo necesita mirar la pantalla, tocar botones grandes o hablarle.</li>
+      <li><strong>¿Qué pasa si se va la luz o cambia el Wi-Fi de casa?</strong> Al volver la electricidad se reconecta solo y recupera sus alarmas sin perder datos. Si cambias de router o clave, aparecerá de nuevo <em>NENNO-Setup</em> para enlazar la red nueva.</li>
+      <li><strong>¿Por qué las alarmas se confirman solo en el reloj y no desde mi móvil?</strong> Para tu tranquilidad: así tienes la seguridad de que tu familiar estuvo frente al dispositivo cuando sonó el aviso.</li>
+      <li><strong>¿Puedo cambiar alarmas o enviar mensajes si vivo en otra ciudad?</strong> Sí. Todos los horarios, mensajes y alertas funcionan a distancia desde tu teléfono en cualquier lugar.</li>
+    </ul>
+    <div class="note-box"><strong>Aviso importante:</strong> NENNO KIN es un dispositivo de acompañamiento doméstico y recordatorios; no es un equipo médico ni sustituye supervisión clínica.</div>
+  </section>
+
+  <div class="footer">NENNO KIN · Tu compañero inteligente de hogar</div>
+</main>
+</body>
+</html>
