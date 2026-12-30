@@ -1933,6 +1933,18 @@ body {
     box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--accent);
 }
 
+.sim-only {
+    display: none !important;
+}
+
+body.sim-mode .device-quick-controls.sim-only {
+    display: flex !important;
+}
+
+body.sim-mode .device-hardware-hint.sim-only {
+    display: block !important;
+}
+
 .device-quick-controls {
     display: flex;
     flex-wrap: wrap;

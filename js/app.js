@@ -15,6 +15,9 @@ const SILENCE_URL = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAARKwAAR
 
 const $ = id => document.getElementById(id);
 const upper = t => t ? t.toString().toUpperCase().trim() : '';
+if (new URLSearchParams(window.location.search).get('sim') === '1') {
+    document.body.classList.add('sim-mode');
+}
 
 const UI_SVG = {
     check: '<svg class="ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
